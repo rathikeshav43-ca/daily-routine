@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Daily Routine</title>
+<style>
+:root{--bg:#0f1115;--card:#181b22;--card2:#20242d;--line:#2a2f3a;--txt:#e8eaf0;--mut:#8b92a3;--acc:#7c9cff;--ok:#4cc38a;--warn:#f2b84b;--bad:#ef6461}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Roboto,"Segoe UI",sans-serif;background:var(--bg);color:var(--txt);-webkit-tap-highlight-color:transparent;font-size:15px}
+#now{margin:12px 12px 4px;padding:16px;border-radius:16px;background:linear-gradient(135deg,#243058,#1a1f2c)}
+#now .lbl{font-size:12px;color:#aeb8d6;letter-spacing:.3px}
+#now .big{font-size:22px;font-weight:650;margin:4px 0 10px}
+#now .sub{font-size:13px;color:#c5cbe0;margin-top:8px}
+.bar{height:6px;border-radius:3px;background:#ffffff22;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
+main{padding:0 12px 96px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;padding:12px 0 14px;background:none;border:0;color:var(--mut);font-size:13px;font-weight:600}
+nav button.on{color:var(--acc)}
+h2{font-size:17px;margin:18px 4px 8px}
+.card{background:var(--card);border-radius:14px;padding:12px;margin:10px 0}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 0 4px;scrollbar-width:none}
+.chip{flex:0 0 auto;background:var(--card);border:1px solid var(--line);color:var(--txt);border-radius:12px;padding:8px 12px;text-align:left;position:relative}
+.chip b{display:block;font-size:13px}.chip span{font-size:11px;color:var(--mut)}
+.chip.on{border-color:var(--acc);background:#1f2742}
+.chip.cust::after{content:"";position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--warn)}
+.dayhead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:12px 4px 4px}
+.dayhead h3{margin:0;font-size:17px}
+.tag{font-size:12px;padding:3px 8px;border-radius:20px;background:var(--card2);color:var(--mut);white-space:nowrap}
+.tag.cust{background:#3a2f12;color:var(--warn)}
+.row{display:flex;align-items:center;gap:12px;padding:11px 6px;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row.cur{background:#1f2742;border-radius:10px}
+.row .t{width:46px;font-size:13px;font-variant-numeric:tabular-nums;line-height:1.35}.row .t span{color:var(--mut)}
+.row .n{flex:1;min-width:0}.row .n small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
+.row .a{font-size:18px;width:24px;text-align:center}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+button.b,select.b{background:var(--card2);color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px;font-family:inherit}
+button.p{background:var(--acc);border-color:var(--acc);color:#0b1020;font-weight:650}
+button.d{color:var(--bad)}
+button.full{width:100%}
+.note{font-size:12px;color:var(--mut);margin:6px 4px}
+.warn{color:var(--warn)}.ok{color:var(--ok)}.bad{color:var(--bad)}
+.wk{display:flex;align-items:center;justify-content:space-between;padding:6px 2px}
+.wk select{min-width:60%}
+.sc{display:flex;justify-content:space-between;align-items:center}
+.sc h4{margin:0 0 4px;font-size:16px}
+input,select{font-family:inherit}
+.field{margin:10px 0}.field label{display:block;font-size:12px;color:var(--mut);margin-bottom:4px}
+.field input,.field select,.field textarea{width:100%;background:var(--bg);color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:11px;font-size:15px}
+.two{display:flex;gap:10px}.two .field{flex:1}
+#sheet{position:fixed;inset:0;background:#000a;display:none;align-items:flex-end;z-index:10}
+#sheet.open{display:flex}
+#sheet .in{background:var(--card);width:100%;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));max-height:90vh;overflow:auto}
+#sheet h3{margin:0 0 6px}
+#toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:#2b3142;color:var(--txt);padding:10px 14px;border-radius:10px;font-size:13px;opacity:0;transition:.25s;pointer-events:none;width:max-content;max-width:90vw;z-index:20}
+#toast.show{opacity:1}
+.st{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 2px;border-bottom:1px solid var(--line)}
+.st:last-child{border-bottom:0}.st small{display:block;color:var(--mut);font-size:12px}
+.up{display:flex;justify-content:space-between;font-size:13px;padding:6px 2px;border-bottom:1px solid var(--line)}
+.up span:first-child{color:var(--mut);width:90px;flex:0 0 auto}
+.up span:last-child{flex:1;text-align:right}
+</style>
+</head>
+<body>
+<div id="now"></div>
+<main id="main"></main>
+<nav>
+  <button data-v="day" onclick="go('day')">Day</button>
+  <button data-v="sched" onclick="go('sched')">Schedules</button>
+  <button data-v="settings" onclick="go('settings')">Alerts & settings</button>
+</nav>
+
+<div id="sheet" onclick="if(event.target===this)closeSheet()">
+  <div class="in">
+    <h3 id="shTitle">Activity</h3>
+    <div class="note" id="shNote"></div>
+    <div class="field"><label>Activity</label><input id="fName" placeholder="e.g. Gym"></div>
+    <div class="two">
+      <div class="field"><label>Start</label><input id="fStart" type="time"></div>
+      <div class="field"><label>End</label><input id="fEnd" type="time"></div>
+    </div>
+    <div class="two">
+      <div class="field"><label>Alert</label>
+        <select id="fAlert"><option value="off">None</option><option value="notify">🔔 Notification</option><option value="alarm">⏰ Alarm (rings until dismissed)</option></select></div>
+      <div class="field"><label>When</label>
+        <select id="fLead"><option value="0">At start</option><option value="5">5 min before</option><option value="10">10 min before</option><option value="15">15 min before</option><option value="30">30 min before</option></select></div>
+    </div>
+    <div class="btns">
+      <button class="b d" id="shDel" onclick="delItem()">Delete</button>
+      <span style="flex:1"></span>
+      <button class="b" onclick="closeSheet()">Cancel</button>
+      <button class="b p" onclick="saveItem()">Save</button>
+    </div>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+const $=s=>document.querySelector(s);
+const NATIVE=!!window.Android;
+const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const DOWL=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const ICON={off:'',notify:'🔔',alarm:'⏰'};
+const uid=()=>Math.random().toString(36).slice(2,10);
+const tm=s=>{const[h,m]=String(s).split(':').map(Number);return h*60+m};
+const dur=(s,e)=>((tm(e)-tm(s))%1440+1440)%1440;
+const hm=m=>{const h=Math.floor(m/60),r=m%60;return h?`${h}h${r?' '+r+'m':''}`:`${r}m`};
+const key=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const fromKey=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clone=o=>JSON.parse(JSON.stringify(o));
+const sorted=items=>[...items].sort((a,b)=>tm(a.start)-tm(b.start));
+
+function mk(rows){return rows.map(([name,start,end,alert='off'])=>({id:uid(),name,start,end,alert,lead:0}))}
+const DEFAULT={v:1,
+  schedules:{
+    weekday:{name:'Weekday',items:mk([
+      ['Sleep','23:00','05:30','notify'],
+      ['Wake up & get ready for gym','05:30','06:00','alarm'],
+      ['Gym','06:00','07:30','notify'],
+      ['Bath & cooking & chores','07:30','08:45'],
+      ['Reading','08:45','09:15'],
+      ['Get ready / Light breakfast','09:15','09:45'],
+      ['Office','09:45','18:45','notify'],
+      ['Cool down & relax / talk to family & friends','18:45','19:15'],
+      ['Study','19:15','20:15','notify'],
+      ['Dinner','20:15','21:00'],
+      ['Entertainment','21:00','22:00'],
+      ['Buffer','22:00','23:00']])},
+    weekend:{name:'Weekend',items:mk([
+      ['Sleep','00:00','07:00','notify'],
+      ['Wake up & enjoy a slow morning','07:00','07:30','alarm'],
+      ['Bath & cooking & chores','07:30','08:45'],
+      ['Reading','08:45','09:45'],
+      ['Get ready / Light breakfast','09:45','10:00'],
+      ['Study','10:00','13:30','notify'],
+      ['Lunch','13:30','14:30'],
+      ['Study','14:30','18:30','notify'],
+      ['Writing & creative','18:30','20:30','notify'],
+      ['Dinner','20:30','21:00'],
+      ['Entertainment','21:00','22:00'],
+      ['Buffer','22:00','00:00']])}
+  },
+  weekMap:{0:'weekend',1:'weekday',2:'weekday',3:'weekday',4:'weekday',5:'weekday',6:'weekend'},
+  overrides:{}
+};
+
+/* ---------- state ---------- */
+let S, view='day', selDay=key(new Date()), editSid=null, sheetCtx=null, webTimers=[];
+function load(){
+  let raw=null; try{raw=NATIVE?Android.getState():localStorage.getItem('routine')}catch(e){}
+  try{S=raw?JSON.parse(raw):null}catch(e){S=null}
+  if(!S||!S.schedules||!Object.keys(S.schedules).length){S=clone(DEFAULT);save(true)}
+  S.overrides=S.overrides||{};S.weekMap=S.weekMap||clone(DEFAULT.weekMap);
+}
+function save(quiet){
+  const cut=key(new Date(Date.now()-30*864e5));
+  for(const k in S.overrides) if(k<cut) delete S.overrides[k];
+  const j=JSON.stringify(S);
+  if(NATIVE){const r=Android.saveState(j);if(!quiet)toast(r)}
+  else{localStorage.setItem('routine',j);webSchedule();if(!quiet)toast('Saved')}
+}
+function dayInfo(k){
+  const o=S.overrides[k];
+  if(o) return {items:o.items,custom:true,label:o.label||'Customised'};
+  let sid=S.weekMap[fromKey(k).getDay()];
+  if(!S.schedules[sid]) sid=Object.keys(S.schedules)[0];
+  return {items:S.schedules[sid].items,custom:false,label:S.schedules[sid].name,sid};
+}
+
+/* ---------- now card ---------- */
+function current(){
+  const now=new Date(),nm=now.getHours()*60+now.getMinutes();
+  const items=sorted(dayInfo(key(now)).items);
+  let best=null,be=1e9;
+  for(const x of items){const el=(nm-tm(x.start)+1440)%1440;if(el<dur(x.start,x.end)&&el<be){be=el;best=x}}
+  let next=items.find(x=>tm(x.start)>nm);
+  if(!next){const t=new Date(now);t.setDate(t.getDate()+1);next=sorted(dayInfo(key(t)).items)[0]}
+  const D=best?dur(best.start,best.end):1;
+  return {cur:best,pct:best?Math.round(be/D*100):0,left:best?D-be:0,next,nm};
+}
+function renderNow(){
+  const c=current(),n=c.next;
+  const nIn=n?((tm(n.start)-c.nm+1440)%1440):0;
+  $('#now').innerHTML=c.cur
+   ?`<div class="lbl">NOW · ${c.cur.start}–${c.cur.end}</div><div class="big">${esc(c.cur.name)}</div>
+     <div class="bar"><i style="width:${c.pct}%"></i></div>
+     <div class="sub">${hm(c.left)} left${n?` · Next: ${esc(n.name)} at ${n.start} (in ${hm(nIn)})`:''}</div>`
+   :`<div class="lbl">NOW</div><div class="big">Unplanned time</div><div class="sub">${n?`Next: ${esc(n.name)} at ${n.start}`:''}</div>`;
+}
+
+/* ---------- views ---------- */
+function go(v){view=v;render();window.scrollTo(0,0)}
+function render(){
+  renderNow();
+  const m=$('#main');
+  m.innerHTML=view==='day'?dayHTML():view==='sched'?schedHTML():view==='edit'?editHTML():settingsHTML();
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===(view==='edit'?'sched':view)));
+}
+function rowsHTML(items,kind,hiCur){
+  const c=hiCur?current().cur:null;
+  return sorted(items).map(x=>`<div class="row ${c&&c.id===x.id?'cur':''}" onclick="openItem('${kind}','${x.id}')">
+    <div class="t">${x.start}<br><span>${x.end}</span></div>
+    <div class="n">${esc(x.name)}<small>${hm(dur(x.start,x.end))}${x.alert!=='off'?` · ${x.alert==='alarm'?'alarm':'reminder'}${x.lead?` ${x.lead}m before`:''}`:''}</small></div>
+    <div class="a">${ICON[x.alert]||''}</div></div>`).join('')||'<div class="note">No activities yet.</div>';
+}
+function totalHTML(items){
+  const t=items.reduce((a,x)=>a+dur(x.start,x.end),0);
+  return t===1440?`<div class="note ok">✓ Covers the full 24h</div>`
+    :`<div class="note warn">Planned ${hm(t)} of 24h — ${t<1440?'there are gaps':'some activities overlap'}</div>`;
+}
+function schedOpts(sel,blank){
+  return (blank?`<option value="">${blank}</option>`:'')+Object.entries(S.schedules).map(([id,s])=>`<option value="${id}" ${id===sel?'selected':''}>${esc(s.name)}</option>`).join('');
+}
+
+function dayHTML(){
+  const t0=new Date();t0.setHours(0,0,0,0);let chips='';
+  for(let i=0;i<7;i++){const d=new Date(t0);d.setDate(d.getDate()+i);const k=key(d);
+    chips+=`<button class="chip ${k===selDay?'on':''} ${S.overrides[k]?'cust':''}" onclick="pickDay('${k}')"><b>${i===0?'Today':i===1?'Tomorrow':DOW[d.getDay()]}</b><span>${d.getDate()} ${MON[d.getMonth()]}</span></button>`}
+  const d=fromKey(selDay),info=dayInfo(selDay),isToday=selDay===key(new Date());
+  return `<div class="chips">${chips}</div>
+  <div class="dayhead"><h3>${DOWL[d.getDay()]}, ${d.getDate()} ${MON[d.getMonth()]}</h3>
+    <span class="tag ${info.custom?'cust':''}">${info.custom?'✎ '+esc(info.label):esc(info.label)+' template'}</span></div>
+  <div class="note">${info.custom?'Changes here apply to this date only.':'Tap any activity to change it for this date only — your template stays untouched.'}</div>
+  <div class="card">${rowsHTML(info.items,'day',isToday)}</div>
+  ${totalHTML(info.items)}
+  <div class="btns">
+    <button class="b" onclick="openItem('day',null)">+ Add activity</button>
+    <select class="b" onchange="applySched(this.value)">${schedOpts('', 'Load a schedule for this day…')}</select>
+    ${info.custom?`<button class="b d" onclick="resetDay()">Reset to template</button>`:''}
+  </div>
+  <div class="field" style="margin-top:14px"><label>Plan a date further ahead</label><input type="date" value="${selDay}" onchange="if(this.value)pickDay(this.value)"></div>`;
+}
+function pickDay(k){selDay=k;render()}
+function applySched(sid){
+  if(!sid) return;
+  const sc=S.schedules[sid];
+  if(sid===S.weekMap[fromKey(selDay).getDay()]) delete S.overrides[selDay];
+  else S.overrides[selDay]={label:'from '+sc.name,items:clone(sc.items)};
+  save();render();
+}
+function resetDay(){if(confirm('Discard changes for this date and go back to the template?')){delete S.overrides[selDay];save();render()}}
+
+function schedHTML(){
+  const wk=[1,2,3,4,5,6,0].map(d=>`<div class="wk"><span>${DOWL[d]}</span><select class="b" onchange="setMap(${d},this.value)">${schedOpts(S.weekMap[d])}</select></div>`).join('');
+  const used=new Set(Object.values(S.weekMap));
+  const cards=Object.entries(S.schedules).map(([id,s])=>{
+    const al=s.items.filter(x=>x.alert!=='off').length;
+    return `<div class="card"><div class="sc"><div><h4>${esc(s.name)}</h4>
+      <div class="note" style="margin:0">${s.items.length} activities · ${al} alerts${used.has(id)?'':' · not on any weekday'}</div></div>
+      <button class="b" onclick="editSched('${id}')">Edit</button></div></div>`}).join('');
+  return `<h2>Week plan</h2><div class="card">${wk}</div>
+  <div class="note">Each day loads this schedule automatically. Edit a single date from the Day tab.</div>
+  <h2>Schedules</h2>${cards}
+  <div class="card"><h4 style="margin:0 0 6px">New custom schedule</h4>
+    <div class="field"><label>Name</label><input id="nsName" placeholder="e.g. Exam week, Travel day, WFH"></div>
+    <div class="field"><label>Start from</label><select id="nsFrom"><option value="">Blank</option>${schedOpts('')}</select></div>
+    <button class="b p full" onclick="newSched()">Create schedule</button></div>`;
+}
+function setMap(d,sid){S.weekMap[d]=sid;save();render()}
+function newSched(){
+  const name=$('#nsName').value.trim();if(!name){toast('Give it a name');return}
+  const from=$('#nsFrom').value,id='s'+uid();
+  S.schedules[id]={name,items:from?clone(S.schedules[from].items).map(x=>({...x,id:uid()})):[]};
+  save();editSched(id);
+}
+function editSched(id){editSid=id;go('edit')}
+function editHTML(){
+  const s=S.schedules[editSid];if(!s){view='sched';return schedHTML()}
+  const days=Object.entries(S.weekMap).filter(([,v])=>v===editSid).map(([d])=>DOW[d]);
+  return `<div class="btns"><button class="b" onclick="go('sched')">← Back</button></div>
+  <div class="field"><label>Schedule name</label><input value="${esc(s.name)}" onchange="renameSched(this.value)"></div>
+  <div class="note">${days.length?'Used on: '+days.join(', '):'Not assigned to any weekday — assign it in Week plan, or load it on a specific date from the Day tab.'}</div>
+  <div class="card">${rowsHTML(s.items,'sched',false)}</div>
+  ${totalHTML(s.items)}
+  <div class="note">Template changes apply to future days that don't have their own edits.</div>
+  <div class="btns"><button class="b p" onclick="openItem('sched',null)">+ Add activity</button>
+    <button class="b" onclick="dupSched()">Duplicate</button>
+    ${Object.keys(S.schedules).length>1?`<button class="b d" onclick="delSched()">Delete</button>`:''}</div>`;
+}
+function renameSched(v){if(v.trim()){S.schedules[editSid].name=v.trim();save(true);toast('Renamed')}}
+function dupSched(){const s=S.schedules[editSid],id='s'+uid();S.schedules[id]={name:s.name+' (copy)',items:clone(s.items).map(x=>({...x,id:uid()}))};save();editSched(id)}
+function delSched(){
+  if(!confirm('Delete this schedule?'))return;
+  delete S.schedules[editSid];const first=Object.keys(S.schedules)[0];
+  for(const d in S.weekMap) if(S.weekMap[d]===editSid) S.weekMap[d]=first;
+  save();go('sched');
+}
+
+/* ---------- item sheet ---------- */
+function itemsFor(kind,write){
+  if(kind==='sched') return S.schedules[editSid].items;
+  if(write&&!S.overrides[selDay]){const i=dayInfo(selDay);S.overrides[selDay]={label:'from '+i.label,items:clone(i.items)}}
+  return S.overrides[selDay]?S.overrides[selDay].items:dayInfo(selDay).items;
+}
+function openItem(kind,id){
+  const x=id?itemsFor(kind,false).find(i=>i.id===id):{name:'',start:'',end:'',alert:'off',lead:0};
+  if(!x) return;
+  sheetCtx={kind,id};
+  $('#shTitle').textContent=id?'Edit activity':'Add activity';
+  const d=fromKey(selDay);
+  $('#shNote').textContent=kind==='day'?`For ${DOWL[d.getDay()]} ${d.getDate()} ${MON[d.getMonth()]} only`:`Template: ${S.schedules[editSid].name}`;
+  $('#fName').value=x.name;$('#fStart').value=x.start;$('#fEnd').value=x.end;
+  $('#fAlert').value=x.alert||'off';$('#fLead').value=String(x.lead||0);
+  $('#shDel').style.display=id?'':'none';
+  $('#sheet').classList.add('open');
+}
+function closeSheet(){$('#sheet').classList.remove('open');sheetCtx=null}
+function saveItem(){
+  const v={name:$('#fName').value.trim(),start:$('#fStart').value,end:$('#fEnd').value,alert:$('#fAlert').value,lead:+$('#fLead').value};
+  if(!v.name||!v.start||!v.end){toast('Name, start and end are required');return}
+  if(v.start===v.end){toast('Start and end can\'t be the same');return}
+  const D=dur(v.start,v.end);
+  if(D>16*60&&!confirm(`This runs ${hm(D)} and crosses midnight (end is before start). Is that right?`))return;
+  const items=itemsFor(sheetCtx.kind,true);
+  if(sheetCtx.id){const x=items.find(i=>i.id===sheetCtx.id);if(x)Object.assign(x,v)}
+  else items.push({id:uid(),...v});
+  closeSheet();save();render();
+}
+function delItem(){
+  const items=itemsFor(sheetCtx.kind,true),i=items.findIndex(x=>x.id===sheetCtx.id);
+  if(i>=0)items.splice(i,1);closeSheet();save();render();
+}
+
+/* ---------- settings ---------- */
+function upcomingJS(days){
+  const out=[],now=Date.now(),t0=new Date();t0.setHours(0,0,0,0);
+  for(let i=0;i<days;i++){const d=new Date(t0);d.setDate(d.getDate()+i);
+    for(const x of dayInfo(key(d)).items){if(x.alert==='off')continue;
+      const at=new Date(d);at.setHours(...x.start.split(':').map(Number));at.setMinutes(at.getMinutes()-(x.lead||0));
+      if(+at>now)out.push({at:+at,title:x.name,type:x.alert,body:`${x.start}–${x.end}`})}}
+  return out.sort((a,b)=>a.at-b.at);
+}
+function fmtAt(ms){const d=new Date(ms),t=new Date();t.setHours(0,0,0,0);const diff=Math.round((new Date(d).setHours(0,0,0,0)-t)/864e5);
+  return `${diff===0?'Today':diff===1?'Tomorrow':DOW[d.getDay()]} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`}
+function settingsHTML(){
+  let st='';
+  if(NATIVE){
+    let s={};try{s=JSON.parse(Android.getStatus())}catch(e){}
+    const row=(ok,title,why,fix)=>`<div class="st"><div>${ok?'<span class="ok">✓</span>':'<span class="bad">✗</span>'} ${title}<small>${why}</small></div>${ok?'':`<button class="b p" onclick="${fix}">Fix</button>`}</div>`;
+    st=`<h2>Make alerts reliable</h2><div class="card">
+      ${row(s.notifications,'Notifications allowed','Needed for every reminder and alarm',s.sdk>=33?"Android.requestNotifications();setTimeout(render,1500)":"Android.openSetting('notifications')")}
+      ${row(s.exact,'Exact timing','So alerts fire on the minute, not "roughly"',"Android.openSetting('exact')")}
+      ${row(s.fullscreen,'Full-screen alarms','Lets ⏰ alarms take over the lock screen',"Android.openSetting('fullscreen')")}
+      ${row(s.battery,'No battery restriction','Stops Android delaying alerts overnight (important on Xiaomi, Oppo, Vivo, Samsung)',"Android.openSetting('battery')")}
+    </div>`;
+  }else{
+    st=`<h2>Preview mode</h2><div class="card note">You're running this in a browser. Reminders only fire while this tab is open. Install the Android app for real alarms.
+      <div class="btns"><button class="b" onclick="Notification.requestPermission().then(render)">Allow browser notifications</button></div></div>`;
+  }
+  let up=[];if(NATIVE){try{up=JSON.parse(Android.getUpcoming())}catch(e){}}else up=upcomingJS(7);
+  const ups=up.slice(0,12).map(a=>`<div class="up"><span>${fmtAt(a.at)}</span><span>${ICON[a.type]} ${esc(a.title)}</span></div>`).join('')||'<div class="note">No alerts in the next 7 days.</div>';
+  return `${st}
+  <h2>Test</h2><div class="btns"><button class="b" onclick="testAlert('notify')">🔔 Test reminder (5s)</button><button class="b" onclick="testAlert('alarm')">⏰ Test alarm (5s)</button></div>
+  <div class="note">Tap the alarm test, then lock your phone — it should ring and show on the lock screen.</div>
+  <h2>Coming up</h2><div class="card">${ups}</div>
+  <h2>Backup</h2><div class="card">
+    <div class="field"><label>Your data (copy to back up, or paste a backup and tap Import)</label><textarea id="bk" rows="4">${esc(JSON.stringify(S))}</textarea></div>
+    <div class="btns"><button class="b" onclick="copyBk()">Copy</button><button class="b" onclick="importBk()">Import</button><span style="flex:1"></span><button class="b d" onclick="resetAll()">Reset everything</button></div></div>`;
+}
+function testAlert(type){
+  if(NATIVE){toast(Android.test(type));return}
+  toast('Test in 5 seconds');setTimeout(()=>fireWeb(type==='alarm'?'Test alarm':'Test reminder','Alerts work'),5000);
+}
+function copyBk(){const t=$('#bk');t.select();try{navigator.clipboard.writeText(t.value)}catch(e){document.execCommand('copy')}toast('Copied')}
+function importBk(){try{const o=JSON.parse($('#bk').value);if(!o.schedules)throw 0;S=o;S.overrides=S.overrides||{};save();render()}catch(e){toast('That backup is not valid')}}
+function resetAll(){if(confirm('Reset all schedules and edits to the original Weekday/Weekend plan?')){S=clone(DEFAULT);save();render()}}
+
+/* ---------- browser fallback ---------- */
+function fireWeb(t,b){toast('⏰ '+t);try{if(Notification.permission==='granted')new Notification(t,{body:b})}catch(e){}}
+function webSchedule(){
+  webTimers.forEach(clearTimeout);webTimers=[];
+  for(const a of upcomingJS(2)){const ms=a.at-Date.now();if(ms<864e5)webTimers.push(setTimeout(()=>fireWeb(a.title,a.body),ms))}
+}
+
+/* ---------- misc ---------- */
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2800)}
+window.handleBack=()=>{if($('#sheet').classList.contains('open')){closeSheet();return true}if(view==='edit'){go('sched');return true}if(view!=='day'){go('day');return true}return false};
+window.onNativeResume=()=>{if(selDay<key(new Date()))selDay=key(new Date());render()};
+load();render();if(!NATIVE)webSchedule();
+setInterval(renderNow,30000);
+</script>
+</body>
+</html>

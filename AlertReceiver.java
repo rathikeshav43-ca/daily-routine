@@ -1,0 +1,20 @@
+package com.dayroutine.app;
+
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+
+public class AlertReceiver extends BroadcastReceiver {
+    @Override
+    public void onReceive(Context c, Intent in) {
+        String a = in.getAction();
+        if (a == null) return;
+        if (a.equals(Scheduler.ACT_REFRESH)) { Scheduler.reschedule(c); return; }
+        String title = in.getStringExtra("title"), body = in.getStringExtra("body"), type = in.getStringExtra("type");
+        if (title == null) title = "Routine";
+        if (body == null) body = "";
+        if ("alarm".equals(type)) Notifier.alarm(c, title, body);
+        else Notifier.reminder(c, title, body);
+        if (a.startsWith(Scheduler.ACT_ALERT)) Scheduler.reschedule(c);
+    }
+}
