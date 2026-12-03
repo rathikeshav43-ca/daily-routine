@@ -4,13 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Daily Routine</title>
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Routine">
-<meta name="theme-color" content="#f5f6fa" id="themeColor">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icon-180.png">
+
 <style>
 :root{--bg:#f5f6fa;--sf:#ffffff;--sf2:#eef0f6;--line:#e3e6ee;--tx:#141826;--mu:#6b7385;--ac:#4f6bff;--acT:#4f6bff1f;--acTx:#ffffff;--bad:#e5484d;--ok:#16a34a;--warn:#d97706;--sh:0 1px 2px rgba(16,24,40,.05),0 6px 16px rgba(16,24,40,.06);color-scheme:light}
 [data-theme=dark]{--bg:#0c0e13;--sf:#161922;--sf2:#1f232e;--line:#2a2f3c;--tx:#eceef4;--mu:#8e95a7;--ac:#8197ff;--acT:#8197ff26;--acTx:#0b1020;--bad:#ff6b6b;--ok:#4ade80;--warn:#fbbf24;--sh:none;color-scheme:dark}
@@ -252,9 +246,7 @@ nav button.on{color:var(--ac)}nav button.on .ib{background:var(--acT)}
 <script>
 const $=s=>document.querySelector(s);
 const NATIVE=!!window.Android;
-const IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-const STANDALONE=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
-const PHONE=IOS?'iPhone':'phone';
+
 const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const DOWL=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -307,7 +299,7 @@ const DEFAULT={v:2,
   weekMap:{0:'weekend',1:'weekday',2:'weekday',3:'weekday',4:'weekday',5:'weekday',6:'weekend'},
   overrides:{},
   events:[],
-  settings:{theme:'system',snooze:5,paused:false,onboarded:false,calAll:false,calHash:'',calAt:0,showPhoneCal:false}
+  settings:{theme:'system',snooze:5,paused:false,onboarded:false,showPhoneCal:false}
 };
 
 /* ---------- state ---------- */
@@ -339,7 +331,6 @@ function sysDark(){try{return NATIVE&&typeof Android.isDark==='function'?Android
 function applyTheme(){
   const t=S.settings.theme,dark=t==='dark'||(t==='system'&&sysDark());
   document.documentElement.dataset.theme=dark?'dark':'light';
-  const tc=document.getElementById('themeColor');if(tc)tc.content=dark?'#0c0e13':'#f5f6fa';
   try{if(NATIVE&&typeof Android.setBars==='function')Android.setBars(dark)}catch(e){}
 }
 
@@ -497,10 +488,6 @@ function heroHTML(){
 function bannersHTML(){
   let h='';
   if(S.settings.paused) h+=`<div class="warnbar pausebar"><div><b>⏸ Alerts are paused</b>No reminders or alarms will ring.</div><button class="btn sm pr" onclick="setPaused(false)">Resume</button></div>`;
-  if(!NATIVE&&IOS){
-    if(!S.settings.calAt) h+=`<div class="warnbar"><div><b>🔕 Alerts aren't on yet</b>Add your plan to the ${PHONE} Calendar to get alerts.</div><button class="btn sm pr" onclick="go('settings')">Set up</button></div>`;
-    else if(calStale()) h+=`<div class="warnbar"><div><b>📅 Calendar is out of date</b>You changed your plan since you last added it.</div><button class="btn sm pr" onclick="go('settings')">Update</button></div>`;
-  }
   const m=missing(status()),st0=status();
   if(st0&&!st0.sms&&S.events.some(e=>e.wish&&e.wish.on&&e.wish.channel==='sms'))
     h+=`<div class="warnbar"><div><b>💬 Wishes can't send</b>SMS permission is off, so automatic wishes will fail.</div><button class="btn sm pr" onclick="Android.requestPerm('sms')">Allow</button></div>`;
@@ -718,73 +705,6 @@ function delSched(){
   save();go('sched');
 }
 
-/* ---------- calendar export (iPhone / web alerts) ---------- */
-const BYDAY=['SU','MO','TU','WE','TH','FR','SA'];
-const p2=n=>String(n).padStart(2,'0');
-const icsDt=(d,hhmm)=>`${d.getFullYear()}${p2(d.getMonth()+1)}${p2(d.getDate())}T${hhmm.replace(':','')}00`;
-const icsEsc=t=>String(t).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,'\\n');
-function calSig(){const t=key(new Date());const ov={};for(const k in S.overrides)if(k>=t)ov[k]=S.overrides[k];
-  const j=JSON.stringify([S.schedules,S.weekMap,ov,S.settings.calAll,S.events]);let h=0;for(let i=0;i<j.length;i++)h=(h*31+j.charCodeAt(i))|0;return String(h)}
-function icsEvent(L,uid,day,x,rrule,exdates,stamp){
-  const C=CATS[catOf(x)],endDay=tm(x.end)<=tm(x.start)?addDays(day,1):day;
-  L.push('BEGIN:VEVENT','UID:'+uid+'@daily-routine','DTSTAMP:'+stamp,'DTSTART:'+icsDt(day,x.start),'DTEND:'+icsDt(endDay,x.end));
-  if(rrule)L.push('RRULE:'+rrule);
-  if(exdates&&exdates.length)L.push('EXDATE:'+exdates.join(','));
-  L.push('SUMMARY:'+icsEsc(C.e+' '+x.name),'CATEGORIES:'+C.n,'DESCRIPTION:'+icsEsc(C.n+' · '+x.start+'–'+x.end+(x.alert==='alarm'?' · Tip: set a Clock alarm for this one':'')));
-  if(x.alert!=='off')L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc(x.name),'TRIGGER:'+(x.lead?'-PT'+x.lead+'M':'PT0M'),'END:VALARM');
-  L.push('END:VEVENT');
-}
-function buildICS(){
-  const all=S.settings.calAll,stamp=new Date().toISOString().replace(/[-:]/g,'').split('.')[0]+'Z';
-  const today=new Date();today.setHours(0,0,0,0);const tk=key(today);
-  const ovDates=Object.keys(S.overrides).filter(k=>k>=tk).sort();
-  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Daily Routine//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:Routine'];
-  let n=0;
-  for(const [sid,sc] of Object.entries(S.schedules)){
-    const days=[0,1,2,3,4,5,6].filter(d=>S.weekMap[d]===sid);if(!days.length)continue;
-    let first=new Date(today);while(!days.includes(first.getDay()))first=addDays(first,1);
-    for(const x of sc.items){if(!all&&x.alert==='off')continue;
-      const ex=ovDates.filter(k=>days.includes(fromKey(k).getDay())).map(k=>icsDt(fromKey(k),x.start));
-      icsEvent(L,sid+'-'+x.id,first,x,'FREQ=WEEKLY;BYDAY='+days.map(d=>BYDAY[d]).join(','),ex,stamp);n++}
-  }
-  for(const k of ovDates)for(const x of S.overrides[k].items){if(!all&&x.alert==='off')continue;icsEvent(L,k+'-'+x.id,fromKey(k),x,null,null,stamp);n++}
-  for(const e of S.events){
-    const d=nextOcc(e,today);if(!d)continue;const T=ETYPES[e.type]||ETYPES.event;
-    L.push('BEGIN:VEVENT','UID:ev-'+e.id+'@daily-routine','DTSTAMP:'+stamp);
-    if(e.time){const end=new Date(d);const[h,mi]=e.time.split(':').map(Number);end.setHours(h+1,mi);
-      L.push('DTSTART:'+icsDt(d,e.time),'DTEND:'+icsDt(end,pad2(end.getHours())+':'+pad2(end.getMinutes())))}
-    else{const ds=icsDt(d,'00:00').slice(0,8),de=icsDt(addDays(d,1),'00:00').slice(0,8);L.push('DTSTART;VALUE=DATE:'+ds,'DTEND;VALUE=DATE:'+de)}
-    const rr={weekly:'WEEKLY',monthly:'MONTHLY',yearly:'YEARLY'}[e.repeat];if(rr)L.push('RRULE:FREQ='+rr);
-    L.push('SUMMARY:'+icsEsc(T.e+' '+e.title));
-    const trig=e.time?{at:'PT0M','1h':'-PT1H','1d':'-P1D','1w':'-P7D'}[e.remind]:{at:'PT9H','1h':'PT8H','1d':'-PT15H','1w':'-P6DT15H'}[e.remind];
-    if(trig)L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc(e.title),'TRIGGER:'+trig,'END:VALARM');
-    L.push('END:VEVENT');n++;
-  }
-  L.push('END:VCALENDAR');
-  return {text:L.join('\r\n'),count:n};
-}
-function openICS(text,asFile){
-  const blob=new Blob([text],{type:'text/calendar;charset=utf-8'}),url=URL.createObjectURL(blob);
-  if(asFile){const a=document.createElement('a');a.href=url;a.download='routine.ics';document.body.appendChild(a);a.click();a.remove()}
-  else location.href=url;
-  setTimeout(()=>URL.revokeObjectURL(url),60000);
-}
-function addToCalendar(asFile){
-  const r=buildICS();
-  if(!r.count){toast('No activities have alerts yet. Turn some on first.');return}
-  S.settings.calHash=calSig();S.settings.calAt=Date.now();save(true);
-  openICS(r.text,asFile);
-  toast(asFile?'Saved routine.ics. Open it from Files and tap "Add All".':'Tap "Add All" to add '+r.count+' repeating alerts');
-  setTimeout(render,600);
-}
-function calTest(){
-  const d=new Date(Date.now()+2*60000),hh=p2(d.getHours())+':'+p2(d.getMinutes()),e=new Date(d.getTime()+15*60000);
-  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Daily Routine//EN','METHOD:PUBLISH'];
-  icsEvent(L,'test-'+Date.now(),d,{name:'Test alert from Daily Routine',start:hh,end:p2(e.getHours())+':'+p2(e.getMinutes()),alert:'notify',lead:0,cat:'buffer'},null,null,new Date().toISOString().replace(/[-:]/g,'').split('.')[0]+'Z');
-  L.push('END:VCALENDAR');openICS(L.join('\r\n'));toast('Tap "Add" — you should get an alert in 2 minutes');
-}
-const calStale=()=>S.settings.calAt&&S.settings.calHash!==calSig();
-
 /* ---------- settings ---------- */
 function upcomingJS(days){
   const out=[],now=Date.now();
@@ -806,19 +726,11 @@ function settingsHTML(){
       `<div class="st"><div class="si">📅</div><div class="stx">Calendar<small>Show your phone's calendar events in the app.</small></div>${s.calendar?'<span class="okb">✓ On</span>':`<button class="btn sm" onclick="Android.requestPerm('calendar')">Allow</button>`}</div>`+
       `<div class="st"><div class="si">🚀</div><div class="stx">Autostart / background<small>On Xiaomi, Oppo, Vivo, Realme, OnePlus: turn on Autostart so alarms survive restarts.</small></div><button class="btn sm" onclick="Android.openSetting('app')">Open</button></div>`
     :'';
-  const install=(IOS&&!STANDALONE)?`<div class="sec">Install</div><div class="card"><div class="st" style="border:0;padding:4px 0"><div class="si">📲</div><div class="stx">Add to Home Screen<small>In Safari tap <b>Share ⬆︎</b> → <b>Add to Home Screen</b>. It then opens like an app and your data is kept safe (Safari can clear website data after 7 days without use).</small></div></div></div>`:'';
-  const cal=!NATIVE?`${install}<div class="sec">Alerts on your ${PHONE}</div><div class="card">
-      <div class="stx">Use your ${PHONE}'s Calendar for alerts<small>Your Calendar app rings the alerts, even when this app is closed. They repeat every week, and date-specific edits are included.</small></div>
-      ${S.settings.calAt?`<div class="cov" style="color:${calStale()?'var(--warn)':'var(--ok)'}">${calStale()?'⚠ Plan changed since you last added it, so update it':'✓ Added '+new Date(S.settings.calAt).toLocaleDateString()+'. Up to date'}</div>`:''}
-      <button class="btn pr full" style="margin-top:12px" onclick="addToCalendar()">📅 ${S.settings.calAt?'Update':'Add my plan to'} Calendar</button>
-      <div class="st" style="border:0;padding:12px 0 2px"><div class="stx">Also add activities without alerts<small>Shows your whole day in Calendar, not just the alerted ones.</small></div><button class="tg${S.settings.calAll?' on':''}" onclick="S.settings.calAll=!S.settings.calAll;save(true);render()"></button></div>
-      <div class="hint" style="margin:10px 0 0">Updating adds a fresh copy, so delete the old "Routine" events first. Tip: pick a separate calendar called <b>Routine</b> when adding, so you can remove it all in one go. Nothing happens when you tap the button? Use <a href="#" onclick="addToCalendar(true);return false">download the file</a>, open it from Files, then tap <b>Add All</b>.<br>⏰ Calendar alerts are notifications. For your wake-up, also set an alarm in the Clock app.</div></div>
-      <div class="tests" style="grid-template-columns:1fr"><button onclick="calTest()"><span>🔔</span>Send a test alert in 2 minutes</button></div>`:'';
   let up=[];if(NATIVE){try{up=JSON.parse(Android.getUpcoming())}catch(e){}}else up=upcomingJS(7);
   const ups=up.slice(0,10).map(a=>`<div class="up" style="${cv(a.type==='wish'?'#ec4899':CATS[detect(String(a.title).split(' · ')[0])].c)}"><i></i><span class="ut">${fmtAt(a.at)}</span><span class="un">${esc(a.title)}</span><span>${ICON[a.type]}</span></div>`).join('')
     ||`<div class="hint" style="margin:0">${S.settings.paused?'Alerts are paused.':'No alerts in the next 7 days.'}</div>`;
   return `<div class="top"><div><small>Alerts, look & backup</small><h1>Settings</h1></div></div>
-  ${NATIVE?`<div class="sec">Alarm reliability</div><div class="card" style="padding:4px 14px">${perm}</div>`:cal}
+  ${NATIVE?`<div class="sec">Alarm reliability</div><div class="card" style="padding:4px 14px">${perm}</div>`:`<div class="card hint" style="margin-top:14px">Browser preview: alerts only fire while this tab is open. Install the Android app for real alarms.</div>`}
   ${NATIVE?`<div class="sec">Alerts</div><div class="card" style="padding:4px 14px">
     <div class="st"><div class="si">⏸️</div><div class="stx">Pause all alerts<small>For holidays or sick days. Your schedules stay as they are.</small></div><button class="tg${S.settings.paused?' on':''}" onclick="setPaused(${!S.settings.paused})"></button></div>
     <div class="st" style="display:block"><div style="display:flex;gap:12px;align-items:center;margin-bottom:10px"><div class="si">😴</div><div class="stx">Snooze length</div></div>
@@ -833,8 +745,8 @@ function settingsHTML(){
     <div class="stx" style="margin-bottom:8px">Your data<small>Copy this text to back up, or paste a backup and tap Import.</small></div>
     <textarea class="inp" id="bk" rows="3">${esc(JSON.stringify(S))}</textarea>
     <div class="row2" style="margin-bottom:0"><button class="btn" onclick="copyBk()">Copy</button><button class="btn" onclick="importBk()">Import</button><span style="flex:1"></span><button class="btn dg" onclick="resetAll()">Reset all</button></div></div>
-  ${NATIVE||IOS?`<div class="row2"><button class="btn full" onclick="openOb()">Run setup again</button></div>`:''}
-  <div class="hint">Moving between phones? Copy the backup text on one, then Import it on the other. This works between Android and iPhone.</div>`;
+  ${NATIVE?`<div class="row2"><button class="btn full" onclick="openOb()">Run setup again</button></div>`:''}
+  <div class="hint">Moving to a new phone? Copy the backup text here, then Import it on the new phone.</div>`;
 }
 function setTheme(t){S.settings.theme=t;save(true);render()}
 function setSnooze(m){S.settings.snooze=+m;save(true);render();toast('Snooze set to '+m+' min')}
@@ -851,15 +763,7 @@ function resetAll(){if(confirm('Reset all schedules and edits to the original We
 function openOb(){$('#ob').classList.add('open');renderOb()}
 function renderOb(){
   const s=status();
-  if(!s){
-    const st=[{ok:STANDALONE,i:'📲',t:'Add to Home Screen',d:STANDALONE?'Done. You\'re using the app version.':'In Safari tap <b>Share ⬆︎</b>, then <b>Add to Home Screen</b>, then open Routine from your Home Screen.'},
-      {ok:false,i:'🗓️',t:'Make the plan yours',d:'Weekday and Weekend schedules are preloaded. Change them anytime in <b>Plan</b>.'},
-      {ok:!!S.settings.calAt,i:'🔔',t:'Turn on alerts',d:`Add your plan to the ${PHONE} Calendar so alerts ring even when the app is closed.`,btn:`<button class="btn sm pr" onclick="addToCalendar()">Add</button>`}];
-    $('#ob').innerHTML=`<div class="logo">⏰</div><h1>Welcome to Daily Routine</h1><p>Plan your day, see it colour-coded, and get alerts. Three quick steps:</p>
-      <div class="card" style="padding:4px 14px">${st.map((x,i)=>`<div class="st step${x.ok?' done':''}"><div class="num">${x.ok?'✓':i+1}</div><div class="si">${x.i}</div><div class="stx">${x.t}<small>${x.d}</small></div>${!x.ok&&x.btn?x.btn:''}</div>`).join('')}</div>
-      <button class="btn pr full" style="margin-top:16px;padding:14px" onclick="finishOb()">Get started</button>
-      <div class="hint" style="text-align:center;margin-top:12px">You can run this again from Settings.</div>`;
-    return}
+  if(!s){$('#ob').innerHTML=`<div class="logo">⏰</div><h1>Welcome</h1><p>Browser preview. Install the Android app for real alarms.</p><button class="btn pr full" onclick="finishOb()">Get started</button>`;return}
   const done=PERMS.filter(p=>s[p.k]).length,all=done===PERMS.length;
   const steps=PERMS.map((p,i)=>`<div class="st step${s[p.k]?' done':''}"><div class="num">${s[p.k]?'✓':i+1}</div><div class="si">${p.i}</div>
     <div class="stx">${p.t}<small>${p.d}</small></div>${s[p.k]?'<span class="okb">Done</span>':`<button class="btn sm pr" onclick="${p.fix(s)}">${p.btn}</button>`}</div>`).join('');
@@ -937,8 +841,7 @@ window.onNativeResume=()=>{
 };
 try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>render())}catch(e){}
 load();applyTheme();render();
-if((NATIVE||IOS)&&!S.settings.onboarded)openOb();
-if(!NATIVE&&location.protocol.startsWith('http')){try{navigator.serviceWorker&&navigator.serviceWorker.register('sw.js')}catch(e){}try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}}
+if(NATIVE&&!S.settings.onboarded)openOb();
 if(!NATIVE)webSchedule();
 setInterval(()=>{if(view==='day'&&!$('#sheet').classList.contains('open')&&!$('#esheet').classList.contains('open')&&!$('#ob').classList.contains('open'))render()},60000);
 </script>

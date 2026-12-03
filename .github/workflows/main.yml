@@ -79,31 +79,3 @@ jobs:
         with:
           name: DailyRoutine-apk
           path: out/app/build/outputs/apk/debug/*.apk
-
-  # iPhone / web version, published to GitHub Pages
-  pages:
-    runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main'
-    permissions:
-      pages: write
-      id-token: write
-      contents: read
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - uses: actions/checkout@v5
-      - name: Collect web app files
-        run: |
-          mkdir site
-          for f in index.html manifest.webmanifest sw.js icon-180.png icon-192.png icon-512.png; do
-            src=$(find . -path ./site -prune -o -path ./.git -prune -o -type f -name "$f" -print | head -1)
-            [ -n "$src" ] || { echo "MISSING FILE: $f"; exit 1; }
-            cp "$src" site/
-          done
-          ls -la site
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: site
-      - id: deployment
-        uses: actions/deploy-pages@v4
