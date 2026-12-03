@@ -58,6 +58,8 @@ final class Scheduler {
         if (raw == null) return out;
         JSONObject st;
         try { st = new JSONObject(raw); } catch (JSONException e) { return out; }
+        JSONObject cfg = st.optJSONObject("settings");
+        if (cfg != null && cfg.optBoolean("paused", false)) return out; // "Pause all alerts" switch
         ZoneId z = ZoneId.systemDefault();
         LocalDate today = LocalDate.now(z);
         long now = System.currentTimeMillis();
@@ -159,6 +161,15 @@ final class Scheduler {
                 .putExtra("title", title).putExtra("body", body).putExtra("type", type);
         PendingIntent pi = PendingIntent.getBroadcast(c, code, in, FLAGS);
         setAlarm(c, am, at, type, pi);
+    }
+
+    /** Snooze length chosen in the app's settings (default 5 min). */
+    static int snoozeMinutes(Context c) {
+        try {
+            JSONObject cfg = new JSONObject(Store.state(c)).optJSONObject("settings");
+            int m = cfg == null ? 5 : cfg.optInt("snooze", 5);
+            return m > 0 && m <= 60 ? m : 5;
+        } catch (Exception e) { return 5; }
     }
 
     static String fmt(long at) {

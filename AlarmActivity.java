@@ -41,7 +41,7 @@ public class AlarmActivity extends Activity {
 
         Button dismiss = btn("Dismiss", 0xFF7C9CFF, 0xFF0B1020);
         dismiss.setOnClickListener(v -> { Notifier.dismiss(this); finish(); });
-        Button snooze = btn("Snooze 5 min", 0xFF20242D, 0xFFE8EAF0);
+        Button snooze = btn("Snooze " + Scheduler.snoozeMinutes(this) + " min", 0xFF20242D, 0xFFE8EAF0);
         snooze.setOnClickListener(v -> { Notifier.snooze(this, title, body); finish(); });
         l.addView(dismiss);
         l.addView(snooze);

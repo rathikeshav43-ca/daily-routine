@@ -27,6 +27,7 @@ jobs:
           get ic_fg.xml "$P/res/drawable/"
           get ic_launcher.xml "$P/res/mipmap-anydpi-v26/"
           get colors.xml "$P/res/values/"
+          get routine.keystore "$O/app/"
           for c in ActionReceiver AlarmActivity AlertReceiver BootReceiver MainActivity Notifier Scheduler Store; do get "$c.java" "$J/"; done
           cat > "$O/settings.gradle" <<'EOF'
           pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
@@ -50,8 +51,19 @@ jobs:
                   applicationId 'com.dayroutine.app'
                   minSdk 26
                   targetSdk 34
-                  versionCode 1
-                  versionName '1.0'
+                  versionCode 2
+                  versionName '2.0'
+              }
+              signingConfigs {
+                  debug {
+                      storeFile file('routine.keystore')
+                      storePassword 'android'
+                      keyAlias 'routine'
+                      keyPassword 'android'
+                  }
+              }
+              buildTypes {
+                  debug { signingConfig signingConfigs.debug }
               }
               compileOptions {
                   sourceCompatibility JavaVersion.VERSION_17

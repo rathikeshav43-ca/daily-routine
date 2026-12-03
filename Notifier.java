@@ -73,7 +73,7 @@ final class Notifier {
                 .setOngoing(true)
                 .setFullScreenIntent(fpi, true)
                 .setContentIntent(fpi)
-                .addAction(new Notification.Action.Builder((Icon) null, "Snooze 5 min", snz).build())
+                .addAction(new Notification.Action.Builder((Icon) null, "Snooze " + Scheduler.snoozeMinutes(c) + " min", snz).build())
                 .addAction(new Notification.Action.Builder((Icon) null, "Dismiss", dis).build())
                 .build();
         n.flags |= Notification.FLAG_INSISTENT; // keeps ringing until dismissed
@@ -86,7 +86,7 @@ final class Notifier {
 
     static void snooze(Context c, String title, String body) {
         dismiss(c);
-        Scheduler.scheduleOneOff(c, 999, Scheduler.ACT_SNOOZE, System.currentTimeMillis() + 5 * 60_000L,
+        Scheduler.scheduleOneOff(c, 999, Scheduler.ACT_SNOOZE, System.currentTimeMillis() + Scheduler.snoozeMinutes(c) * 60_000L,
                 title == null ? "Snoozed alarm" : title, body == null ? "" : body, "alarm");
     }
 }
