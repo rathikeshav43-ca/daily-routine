@@ -3,6 +3,11 @@ package com.dayroutine.app;
 import android.Manifest;
 import android.app.Activity;
 import android.app.NotificationManager;
+import android.content.ContentValues;
+import android.os.Environment;
+import android.provider.MediaStore;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import android.content.ContentUris;
 import android.database.Cursor;
 import android.provider.CalendarContract;
@@ -29,6 +34,23 @@ import org.json.JSONObject;
 public class MainActivity extends Activity {
     private WebView wv;
     private boolean sysDark;
+    private String pendingLaunch;
+
+    private static String launchJson(Intent i) {
+        if (i == null || i.getStringExtra("open") == null) return null;
+        try {
+            return new JSONObject().put("open", i.getStringExtra("open")).put("date", i.getStringExtra("date") == null ? "" : i.getStringExtra("date"))
+                    .put("id", i.getStringExtra("id") == null ? "" : i.getStringExtra("id")).toString();
+        } catch (JSONException e) { return null; }
+    }
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        setIntent(i);
+        String j = launchJson(i);
+        if (j != null && wv != null) wv.evaluateJavascript("window.onLaunch&&onLaunch(" + JSONObject.quote(j) + ")", null);
+    }
 
     /** Colour the status/navigation bars to match the app's light or dark theme. */
     private void applyBars(boolean dark) {
@@ -42,6 +64,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        pendingLaunch = launchJson(getIntent());
         sysDark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         Notifier.channels(this);
 
@@ -237,6 +260,46 @@ public class MainActivity extends Activity {
                 }
             } catch (Exception ignored) { }
             return out.toString();
+        }
+
+        @JavascriptInterface public String takeLaunch() { String j = pendingLaunch; pendingLaunch = null; return j == null ? "" : j; }
+
+        @JavascriptInterface public String getLog() { return Store.log(MainActivity.this).toString(); }
+
+        /** Save (json) or clear ("") one block's log entry; re-plans check-ins. */
+        @JavascriptInterface public void setLog(String date, String id, String json) {
+            JSONObject e = null;
+            if (json != null && !json.isEmpty()) { try { e = new JSONObject(json); } catch (JSONException ignored) { return; } }
+            Store.setLog(MainActivity.this, date, id, e);
+            getSystemService(NotificationManager.class).cancel(Notifier.checkId(date, id));
+            Scheduler.reschedule(MainActivity.this);
+        }
+
+        /** Writes a CSV to Downloads (Excel-friendly) and offers to open/share it. */
+        @JavascriptInterface public String saveCsv(String name, String content) {
+            try {
+                if (Build.VERSION.SDK_INT < 29) {
+                    Intent t = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, name).putExtra(Intent.EXTRA_TEXT, content);
+                    runOnUiThread(() -> startActivity(Intent.createChooser(t, "Export log")));
+                    return "Choose where to send the log";
+                }
+                ContentValues v = new ContentValues();
+                v.put(MediaStore.Downloads.DISPLAY_NAME, name);
+                v.put(MediaStore.Downloads.MIME_TYPE, "text/csv");
+                v.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+                Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+                if (uri == null) return "Export failed: couldn't create the file";
+                try (OutputStream os = getContentResolver().openOutputStream(uri)) {
+                    if (os == null) return "Export failed: couldn't write the file";
+                    os.write(("\uFEFF" + content).getBytes(StandardCharsets.UTF_8));
+                }
+                Intent share = new Intent(Intent.ACTION_SEND).setType("text/csv").putExtra(Intent.EXTRA_STREAM, uri)
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                runOnUiThread(() -> { try { startActivity(Intent.createChooser(share, "Open or send " + name)); } catch (Exception ignored) { } });
+                return "Saved to Downloads/" + name;
+            } catch (Exception e) {
+                return "Export failed: " + e.getMessage();
+            }
         }
 
         @JavascriptInterface public String wishStatus(String id, String date) { return Wishes.status(MainActivity.this, id, date); }

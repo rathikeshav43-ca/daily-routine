@@ -10,6 +10,8 @@ public class AlertReceiver extends BroadcastReceiver {
         String a = in.getAction();
         if (a == null) return;
         if (a.equals(Scheduler.ACT_REFRESH)) { Scheduler.reschedule(c); return; }
+        if (a.startsWith(Scheduler.ACT_CHECK)) { Notifier.check(c, in); return; }
+        if (a.equals(Scheduler.ACT_REVIEW)) { Notifier.review(c); Scheduler.reschedule(c); return; }
         if (a.startsWith(Scheduler.ACT_WISH)) { Wishes.handle(c, in); Scheduler.reschedule(c); return; }
         String title = in.getStringExtra("title"), body = in.getStringExtra("body"), type = in.getStringExtra("type");
         if (title == null) title = "Routine";

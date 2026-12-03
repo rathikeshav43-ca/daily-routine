@@ -29,12 +29,86 @@ final class Scheduler {
     static final String ACT_SNOOZE = "com.dayroutine.app.SNOOZE";
     static final String ACT_TEST = "com.dayroutine.app.TEST";
     static final String ACT_WISH = "com.dayroutine.app.WISH";
+    static final String ACT_CHECK = "com.dayroutine.app.CHECK";
+    static final String ACT_REVIEW = "com.dayroutine.app.REVIEW";
+    private static final int CBASE = 5000;
     private static final int WBASE = 3000;
     private static final int BASE = 1000, MAX = 300, DAYS = 7;
     private static final int FLAGS = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
 
     static final class Alert { long at; String title, body, type; }
     static final class Job { long at; String type, id, date, name, phone, channel, msg, time; }
+    static final class Check { long at; int planned; String date, id, name, cat, start, end; }
+
+    private static int mins(String hhmm) {
+        try { LocalTime t = LocalTime.parse(hhmm); return t.getHour() * 60 + t.getMinute(); } catch (Exception e) { return -1; }
+    }
+    static int durMins(String s, String e) {
+        int a = mins(s), b = mins(e);
+        return a < 0 || b < 0 ? 0 : ((b - a) % 1440 + 1440) % 1440;
+    }
+
+    private static JSONObject stateObj(Context c) {
+        try { String raw = Store.state(c); return raw == null ? null : new JSONObject(raw); } catch (JSONException e) { return null; }
+    }
+
+    /** One "how did it go?" check-in at the end of every tracked block not yet logged. */
+    static List<Check> computeChecks(Context c) {
+        List<Check> out = new ArrayList<>();
+        JSONObject st = stateObj(c);
+        if (st == null) return out;
+        JSONObject cfg = st.optJSONObject("settings");
+        if (cfg != null && cfg.optBoolean("paused", false)) return out;
+        JSONObject log = Store.log(c);
+        ZoneId z = ZoneId.systemDefault();
+        LocalDate today = LocalDate.now(z);
+        long now = System.currentTimeMillis();
+        for (int i = -1; i <= DAYS; i++) {
+            LocalDate d = today.plusDays(i);
+            JSONArray arr = itemsFor(st, d);
+            JSONObject dl = log.optJSONObject(d.toString());
+            for (int j = 0; j < arr.length(); j++) {
+                JSONObject x = arr.optJSONObject(j);
+                if (x == null || !x.optBoolean("track", false)) continue;
+                String id = x.optString("id", "");
+                if (dl != null && dl.has(id)) continue;
+                String s = x.optString("start", ""), e = x.optString("end", "");
+                int dm = durMins(s, e);
+                if (dm == 0 || mins(s) < 0) continue;
+                long at = d.atTime(LocalTime.parse(s)).plusMinutes(dm).atZone(z).toInstant().toEpochMilli();
+                if (at <= now + 1000) continue;
+                Check k = new Check();
+                k.at = at; k.planned = dm; k.date = d.toString(); k.id = id; k.start = s; k.end = e;
+                k.name = x.optString("name", "Activity"); k.cat = x.optString("cat", "");
+                out.add(k);
+            }
+        }
+        out.sort((a, b) -> Long.compare(a.at, b.at));
+        return out;
+    }
+
+    /** Tracked blocks today that have ended but were never logged (for the nightly review). */
+    static int unloggedToday(Context c) {
+        JSONObject st = stateObj(c);
+        if (st == null) return 0;
+        ZoneId z = ZoneId.systemDefault();
+        LocalDate today = LocalDate.now(z);
+        long now = System.currentTimeMillis();
+        JSONObject dl = Store.log(c).optJSONObject(today.toString());
+        JSONArray arr = itemsFor(st, today);
+        int n = 0;
+        for (int j = 0; j < arr.length(); j++) {
+            JSONObject x = arr.optJSONObject(j);
+            if (x == null || !x.optBoolean("track", false)) continue;
+            if (dl != null && dl.has(x.optString("id", ""))) continue;
+            String s = x.optString("start", "");
+            int dm = durMins(s, x.optString("end", ""));
+            if (dm == 0 || mins(s) < 0) continue;
+            long end = today.atTime(LocalTime.parse(s)).plusMinutes(dm).atZone(z).toInstant().toEpochMilli();
+            if (end <= now) n++;
+        }
+        return n;
+    }
 
     // ---------- personal events (birthdays, anniversaries, meetings, reminders) ----------
     static boolean occurs(JSONObject e, LocalDate d) {
@@ -311,7 +385,35 @@ final class Scheduler {
         ul.sort((a, b) -> Long.compare(a.optLong("at"), b.optLong("at")));
         up = new JSONArray();
         for (JSONObject o : ul) up.put(o);
-        p.edit().putInt("count", list.size()).putInt("wcount", wn).putString("upcoming", up.toString()).apply();
+        // end-of-block check-ins
+        int cprev = p.getInt("ccount", 0);
+        for (int i = 0; i < cprev; i++) {
+            PendingIntent pi = PendingIntent.getBroadcast(c, CBASE + i, new Intent(c, AlertReceiver.class).setAction(ACT_CHECK + "." + i),
+                    PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE);
+            if (pi != null) { am.cancel(pi); pi.cancel(); }
+        }
+        List<Check> checks = computeChecks(c);
+        int cn = Math.min(checks.size(), 150);
+        for (int i = 0; i < cn; i++) {
+            Check k = checks.get(i);
+            Intent in = new Intent(c, AlertReceiver.class).setAction(ACT_CHECK + "." + i)
+                    .putExtra("date", k.date).putExtra("id", k.id).putExtra("name", k.name).putExtra("cat", k.cat)
+                    .putExtra("start", k.start).putExtra("end", k.end).putExtra("planned", k.planned);
+            setAlarm(c, am, k.at, "notify", PendingIntent.getBroadcast(c, CBASE + i, in, FLAGS));
+        }
+        // nightly "review today / plan tomorrow"
+        PendingIntent rv = PendingIntent.getBroadcast(c, 899, new Intent(c, AlertReceiver.class).setAction(ACT_REVIEW), FLAGS);
+        am.cancel(rv);
+        JSONObject stc = stateObj(c);
+        JSONObject cfg2 = stc == null ? null : stc.optJSONObject("settings");
+        String rt = cfg2 == null ? "22:30" : cfg2.optString("reviewAt", "22:30");
+        if (mins(rt) >= 0 && (cfg2 == null || !cfg2.optBoolean("paused", false))) {
+            LocalTime t = LocalTime.parse(rt);
+            LocalDateTime when = LocalDate.now().atTime(t);
+            if (when.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli() <= System.currentTimeMillis() + 1000) when = when.plusDays(1);
+            setAlarm(c, am, when.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(), "notify", rv);
+        }
+        p.edit().putInt("count", list.size()).putInt("wcount", wn).putInt("ccount", cn).putString("upcoming", up.toString()).apply();
 
         // Safety net: re-plan shortly after every midnight so the 7-day window keeps rolling.
         Intent r = new Intent(c, AlertReceiver.class).setAction(ACT_REFRESH);

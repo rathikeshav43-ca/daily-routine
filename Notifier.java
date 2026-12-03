@@ -12,7 +12,7 @@ import android.media.RingtoneManager;
 import android.net.Uri;
 
 final class Notifier {
-    static final String CH_REM = "reminders", CH_ALM = "alarms_v1", CH_WISH = "wishes";
+    static final String CH_REM = "reminders", CH_ALM = "alarms_v1", CH_WISH = "wishes", CH_LOG = "checkins";
     static final int ALARM_ID = 7777;
     private static final int FLAGS = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
 
@@ -39,12 +39,67 @@ final class Notifier {
         NotificationChannel w = new NotificationChannel(CH_WISH, "Birthday & anniversary wishes", NotificationManager.IMPORTANCE_HIGH);
         w.setDescription("Previews, sent confirmations and WhatsApp reminders");
         nm.createNotificationChannel(w);
+
+        NotificationChannel k = new NotificationChannel(CH_LOG, "Done check-ins & daily review", NotificationManager.IMPORTANCE_DEFAULT);
+        k.setDescription("Asks whether you did a block, for your actual vs planned reports");
+        nm.createNotificationChannel(k);
     }
 
     private static Notification.Builder wb(Context c, String title, String text) {
         channels(c);
         return new Notification.Builder(c, CH_WISH).setSmallIcon(R.drawable.ic_stat).setContentTitle(title).setContentText(text)
                 .setStyle(new Notification.BigTextStyle().bigText(text)).setAutoCancel(true).setContentIntent(openApp(c));
+    }
+
+    static int checkId(String date, String id) { return 60000 + Math.abs((date + id).hashCode() % 30000); }
+
+    private static PendingIntent openWith(Context c, int code, String open, String date, String id) {
+        Intent i = new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                .putExtra("open", open).putExtra("date", date).putExtra("id", id);
+        return PendingIntent.getActivity(c, code, i, FLAGS);
+    }
+
+    private static String fmtMin(int m) {
+        int h = m / 60, r = m % 60;
+        return h > 0 ? h + "h" + (r > 0 ? " " + r + "m" : "") : r + "m";
+    }
+
+    /** End-of-block check-in: Done / Partly / Skipped in one tap. */
+    static void check(Context c, Intent in) {
+        channels(c);
+        String date = in.getStringExtra("date"), id = in.getStringExtra("id"), name = in.getStringExtra("name");
+        String start = in.getStringExtra("start"), end = in.getStringExtra("end");
+        int planned = in.getIntExtra("planned", 0), nid = checkId(date, id);
+        Intent base = new Intent(c, ActionReceiver.class).setAction(ActionReceiver.LOG)
+                .putExtra("date", date).putExtra("id", id).putExtra("name", name).putExtra("cat", in.getStringExtra("cat"))
+                .putExtra("start", start).putExtra("end", end).putExtra("planned", planned);
+        PendingIntent done = PendingIntent.getBroadcast(c, nid, new Intent(base).putExtra("status", "done"), FLAGS);
+        PendingIntent skip = PendingIntent.getBroadcast(c, nid + 1, new Intent(base).putExtra("status", "skipped"), FLAGS);
+        PendingIntent partly = openWith(c, nid + 2, "log", date, id);
+        Notification n = new Notification.Builder(c, CH_LOG).setSmallIcon(R.drawable.ic_stat)
+                .setContentTitle(name + " · " + start + "–" + end)
+                .setContentText("Did you do it? Planned " + fmtMin(planned) + ".")
+                .setCategory(Notification.CATEGORY_REMINDER).setAutoCancel(true).setContentIntent(partly)
+                .setTimeoutAfter(36 * 3600_000L)
+                .addAction(new Notification.Action.Builder((Icon) null, "✓ Done", done).build())
+                .addAction(new Notification.Action.Builder((Icon) null, "½ Partly", partly).build())
+                .addAction(new Notification.Action.Builder((Icon) null, "✗ Skipped", skip).build())
+                .build();
+        c.getSystemService(NotificationManager.class).notify(nid, n);
+    }
+
+    /** Nightly: log anything missed, then glance at tomorrow. */
+    static void review(Context c) {
+        channels(c);
+        int n = Scheduler.unloggedToday(c);
+        String title = n > 0 ? "📝 " + n + " block" + (n > 1 ? "s" : "") + " to log today" : "📝 Plan tomorrow";
+        String text = n > 0 ? "Log what you actually did, then check tomorrow's plan." : "All logged. Take a minute to check tomorrow's plan.";
+        Notification nt = new Notification.Builder(c, CH_LOG).setSmallIcon(R.drawable.ic_stat).setContentTitle(title).setContentText(text)
+                .setAutoCancel(true).setContentIntent(openWith(c, 70001, "review", "", ""))
+                .addAction(new Notification.Action.Builder((Icon) null, "Log today", openWith(c, 70001, "review", "", "")).build())
+                .addAction(new Notification.Action.Builder((Icon) null, "Plan tomorrow", openWith(c, 70002, "tomorrow", "", "")).build())
+                .build();
+        c.getSystemService(NotificationManager.class).notify(70000, nt);
     }
 
     static void simple(Context c, int id, String title, String text) {
