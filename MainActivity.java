@@ -3,6 +3,10 @@ package com.dayroutine.app;
 import android.Manifest;
 import android.app.Activity;
 import android.app.NotificationManager;
+import android.content.ContentUris;
+import android.database.Cursor;
+import android.provider.CalendarContract;
+import android.provider.ContactsContract;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
@@ -18,6 +22,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
+import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -53,6 +58,36 @@ public class MainActivity extends Activity {
 
         Scheduler.reschedule(this);
     }
+
+    private static final int PICK_CONTACT = 77;
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req != PICK_CONTACT || res != RESULT_OK || data == null || data.getData() == null) return;
+        String[] proj = {ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER, ContactsContract.CommonDataKinds.Phone.CONTACT_ID};
+        try (Cursor c = getContentResolver().query(data.getData(), proj, null, null, null)) {
+            if (c != null && c.moveToFirst()) {
+                JSONObject o = new JSONObject();
+                o.put("name", c.getString(0) == null ? "" : c.getString(0));
+                o.put("phone", c.getString(1) == null ? "" : c.getString(1));
+                o.put("contactId", String.valueOf(c.getLong(2)));
+                wv.evaluateJavascript("window.onContactPicked&&onContactPicked(" + JSONObject.quote(o.toString()) + ")", null);
+            }
+        } catch (Exception ignored) { }
+    }
+
+    private String phoneFor(long contactId) {
+        try (Cursor c = getContentResolver().query(ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                new String[]{ContactsContract.CommonDataKinds.Phone.NUMBER},
+                ContactsContract.CommonDataKinds.Phone.CONTACT_ID + "=?", new String[]{String.valueOf(contactId)},
+                ContactsContract.CommonDataKinds.Phone.IS_SUPER_PRIMARY + " DESC")) {
+            if (c != null && c.moveToFirst() && c.getString(0) != null) return c.getString(0);
+        } catch (Exception ignored) { }
+        return "";
+    }
+
+    private boolean has(String perm) { return checkSelfPermission(perm) == PackageManager.PERMISSION_GRANTED; }
 
     @Override
     public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
@@ -95,6 +130,9 @@ public class MainActivity extends Activity {
                 o.put("fullscreen", Build.VERSION.SDK_INT < 34 || nm.canUseFullScreenIntent());
                 o.put("battery", pm.isIgnoringBatteryOptimizations(getPackageName()));
                 o.put("sdk", Build.VERSION.SDK_INT);
+                o.put("contacts", has(Manifest.permission.READ_CONTACTS));
+                o.put("calendar", has(Manifest.permission.READ_CALENDAR));
+                o.put("sms", has(Manifest.permission.SEND_SMS));
             } catch (JSONException ignored) { }
             return o.toString();
         }
@@ -131,6 +169,82 @@ public class MainActivity extends Activity {
                 try { startActivity(fi); }
                 catch (Exception e) { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, u)); }
             });
+        }
+
+        /** Ask for contacts / calendar / sms. After two refusals Android stops showing the prompt, so open app settings. */
+        @JavascriptInterface public void requestPerm(String which) {
+            final String perm = "contacts".equals(which) ? Manifest.permission.READ_CONTACTS
+                    : "calendar".equals(which) ? Manifest.permission.READ_CALENDAR
+                    : "sms".equals(which) ? Manifest.permission.SEND_SMS : null;
+            if (perm == null) return;
+            runOnUiThread(() -> {
+                if (has(perm)) { wv.evaluateJavascript("window.onNativeResume&&onNativeResume()", null); return; }
+                String k = "asked:" + perm;
+                int n = Store.p(MainActivity.this).getInt(k, 0);
+                if (n >= 1 && !shouldShowRequestPermissionRationale(perm)) {
+                    startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));
+                    return;
+                }
+                Store.p(MainActivity.this).edit().putInt(k, n + 1).apply();
+                requestPermissions(new String[]{perm}, 2);
+            });
+        }
+
+        /** Every birthday / anniversary saved in the phone's contacts, with a phone number. */
+        @JavascriptInterface public String importContactEvents() {
+            JSONArray out = new JSONArray();
+            if (!has(Manifest.permission.READ_CONTACTS)) return "[]";
+            String[] proj = {ContactsContract.Data.CONTACT_ID, ContactsContract.Data.DISPLAY_NAME,
+                    ContactsContract.CommonDataKinds.Event.START_DATE, ContactsContract.CommonDataKinds.Event.TYPE};
+            try (Cursor c = getContentResolver().query(ContactsContract.Data.CONTENT_URI, proj,
+                    ContactsContract.Data.MIMETYPE + "=?", new String[]{ContactsContract.CommonDataKinds.Event.CONTENT_ITEM_TYPE}, null)) {
+                while (c != null && c.moveToNext()) {
+                    String date = c.getString(2);
+                    int type = c.getInt(3);
+                    String t = type == ContactsContract.CommonDataKinds.Event.TYPE_BIRTHDAY ? "birthday"
+                            : type == ContactsContract.CommonDataKinds.Event.TYPE_ANNIVERSARY ? "anniversary" : null;
+                    if (date == null || t == null) continue;
+                    long id = c.getLong(0);
+                    out.put(new JSONObject().put("contactId", String.valueOf(id)).put("name", c.getString(1) == null ? "" : c.getString(1))
+                            .put("date", date).put("type", t).put("phone", phoneFor(id)));
+                }
+            } catch (Exception ignored) { }
+            return out.toString();
+        }
+
+        /** Opens the system contact picker (works even without Contacts permission). */
+        @JavascriptInterface public void pickContact() {
+            runOnUiThread(() -> {
+                try { startActivityForResult(new Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Phone.CONTENT_URI), PICK_CONTACT); }
+                catch (Exception ignored) { }
+            });
+        }
+
+        /** Events already in the phone's calendars (Google, Outlook, ...) between two times, read-only. */
+        @JavascriptInterface public String calendarEvents(double from, double to) {
+            JSONArray out = new JSONArray();
+            if (!has(Manifest.permission.READ_CALENDAR)) return "[]";
+            Uri.Builder b = CalendarContract.Instances.CONTENT_URI.buildUpon();
+            ContentUris.appendId(b, (long) from);
+            ContentUris.appendId(b, (long) to);
+            String[] proj = {CalendarContract.Instances.TITLE, CalendarContract.Instances.BEGIN, CalendarContract.Instances.END,
+                    CalendarContract.Instances.ALL_DAY, CalendarContract.Instances.CALENDAR_DISPLAY_NAME, CalendarContract.Instances.EVENT_LOCATION};
+            try (Cursor c = getContentResolver().query(b.build(), proj, null, null, CalendarContract.Instances.BEGIN + " ASC")) {
+                while (c != null && c.moveToNext() && out.length() < 500) {
+                    out.put(new JSONObject().put("title", c.getString(0) == null ? "(No title)" : c.getString(0))
+                            .put("begin", c.getLong(1)).put("end", c.getLong(2)).put("allDay", c.getInt(3) == 1)
+                            .put("cal", c.getString(4) == null ? "" : c.getString(4)).put("loc", c.getString(5) == null ? "" : c.getString(5)));
+                }
+            } catch (Exception ignored) { }
+            return out.toString();
+        }
+
+        @JavascriptInterface public String wishStatus(String id, String date) { return Wishes.status(MainActivity.this, id, date); }
+
+        /** Cancel (true) or un-cancel (false) one occurrence's wish. */
+        @JavascriptInterface public String setSkip(String id, String date, boolean skip) {
+            Wishes.setStatus(MainActivity.this, id, date, skip ? "skipped" : "");
+            return Scheduler.reschedule(MainActivity.this);
         }
 
         @JavascriptInterface public String test(String type) {

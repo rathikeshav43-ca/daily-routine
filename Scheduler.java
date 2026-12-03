@@ -13,6 +13,7 @@ import org.json.JSONObject;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -27,10 +28,118 @@ final class Scheduler {
     static final String ACT_REFRESH = "com.dayroutine.app.REFRESH";
     static final String ACT_SNOOZE = "com.dayroutine.app.SNOOZE";
     static final String ACT_TEST = "com.dayroutine.app.TEST";
+    static final String ACT_WISH = "com.dayroutine.app.WISH";
+    private static final int WBASE = 3000;
     private static final int BASE = 1000, MAX = 300, DAYS = 7;
     private static final int FLAGS = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
 
     static final class Alert { long at; String title, body, type; }
+    static final class Job { long at; String type, id, date, name, phone, channel, msg, time; }
+
+    // ---------- personal events (birthdays, anniversaries, meetings, reminders) ----------
+    static boolean occurs(JSONObject e, LocalDate d) {
+        LocalDate base;
+        try { base = LocalDate.parse(e.optString("date", "")); } catch (Exception x) { return false; }
+        switch (e.optString("repeat", "none")) {
+            case "yearly":
+                if (!e.optBoolean("noYear", false) && d.getYear() < base.getYear()) return false;
+                return base.withYear(d.getYear()).equals(d);   // 29 Feb falls back to 28 Feb
+            case "monthly":
+                return !d.isBefore(base) && d.getDayOfMonth() == Math.min(base.getDayOfMonth(), d.lengthOfMonth());
+            case "weekly":
+                return !d.isBefore(base) && d.getDayOfWeek() == base.getDayOfWeek();
+            default:
+                return d.equals(base);
+        }
+    }
+
+    private static LocalTime timeOf(JSONObject e) {
+        try { String t = e.optString("time", ""); return t.isEmpty() || "null".equals(t) ? null : LocalTime.parse(t); }
+        catch (Exception x) { return null; }
+    }
+
+    private static String emoji(String type) {
+        switch (type) {
+            case "birthday": return "🎂";
+            case "anniversary": return "💍";
+            case "meeting": return "💼";
+            case "reminder": return "🔔";
+            default: return "📌";
+        }
+    }
+
+    private static String suffix(int n) {
+        int m = n % 100;
+        if (m >= 11 && m <= 13) return "th";
+        switch (n % 10) { case 1: return "st"; case 2: return "nd"; case 3: return "rd"; default: return "th"; }
+    }
+
+    /** Fills {name}, {age}, {nth} for the occurrence on date d. */
+    static String render(String tpl, JSONObject e, LocalDate d) {
+        JSONObject ct = e.optJSONObject("contact");
+        String name = ct == null ? "" : ct.optString("name", "").trim();
+        String first = name.isEmpty() ? "" : name.split("\\s+")[0];
+        String age = "", nth = "";
+        if (!e.optBoolean("noYear", false)) {
+            try {
+                int a = d.getYear() - LocalDate.parse(e.optString("date", "")).getYear();
+                if (a > 0) { age = String.valueOf(a); nth = a + suffix(a); }
+            } catch (Exception ignored) { }
+        }
+        return tpl.replace("{name}", first).replace("{age}", age).replace("{nth}", nth).replace("  ", " ").trim();
+    }
+
+    static List<Job> computeWishes(Context c) {
+        List<Job> out = new ArrayList<>();
+        String raw = Store.state(c);
+        if (raw == null) return out;
+        JSONArray evs;
+        try { evs = new JSONObject(raw).optJSONArray("events"); } catch (JSONException e) { return out; }
+        if (evs == null) return out;
+        ZoneId z = ZoneId.systemDefault();
+        LocalDate today = LocalDate.now(z);
+        long now = System.currentTimeMillis();
+        for (int j = 0; j < evs.length(); j++) {
+            JSONObject e = evs.optJSONObject(j);
+            if (e == null) continue;
+            JSONObject w = e.optJSONObject("wish"), ct = e.optJSONObject("contact");
+            if (w == null || !w.optBoolean("on", false) || ct == null) continue;
+            String phone = ct.optString("phone", "").trim(), tpl = w.optString("message", "").trim();
+            if (phone.isEmpty() || tpl.isEmpty()) continue;
+            LocalTime wt;
+            try { wt = LocalTime.parse(w.optString("time", "00:05")); } catch (Exception x) { wt = LocalTime.of(0, 5); }
+            String id = e.optString("id", ""), channel = w.optString("channel", "sms");
+            long created = e.optLong("created", 0);
+            for (int i = 0; i <= DAYS; i++) {
+                LocalDate d = today.plusDays(i);
+                if (!occurs(e, d)) continue;
+                String dk = d.toString(), st = Wishes.status(c, id, dk);
+                if (!st.isEmpty() && !"failed".equals(st)) continue;
+                long send = d.atTime(wt).atZone(z).toInstant().toEpochMilli();
+                long prev = d.minusDays(1).atTime(20, 0).atZone(z).toInstant().toEpochMilli();
+                String msg = render(tpl, e, d);
+                if (send <= now) {
+                    // Catch-up: phone was off / app updated at send time. Send today's wish now,
+                    // but only for wishes that existed before their send time and never for failed ones.
+                    if (st.isEmpty() && created > 0 && created < send && now - send < 18 * 3600_000L) send = now + 15_000;
+                    else continue;
+                }
+                if (prev > now + 1000 && prev < send) out.add(job(prev, "preview", id, dk, ct, channel, msg, w.optString("time", "00:05")));
+                out.add(job(send, "wish", id, dk, ct, channel, msg, w.optString("time", "00:05")));
+            }
+        }
+        out.sort((a, b) -> Long.compare(a.at, b.at));
+        return out;
+    }
+
+    private static Job job(long at, String type, String id, String dk, JSONObject ct, String channel, String msg, String time) {
+        Job jb = new Job();
+        jb.at = at; jb.type = type; jb.id = id; jb.date = dk; jb.channel = channel; jb.msg = msg; jb.time = time;
+        jb.name = ct.optString("name", "").trim(); jb.phone = ct.optString("phone", "").trim();
+        if (jb.name.isEmpty()) jb.name = jb.phone;
+        return jb;
+    }
+
 
     /** Same rule as the UI: a date-specific override wins, else the schedule mapped to that weekday. */
     static JSONArray itemsFor(JSONObject st, LocalDate d) {
@@ -91,6 +200,38 @@ final class Scheduler {
                 }
             }
         }
+        JSONArray evs = st.optJSONArray("events");
+        if (evs != null) {
+            for (int j = 0; j < evs.length(); j++) {
+                JSONObject e = evs.optJSONObject(j);
+                if (e == null) continue;
+                String rem = e.optString("remind", "none");
+                if ("none".equals(rem)) continue;
+                LocalTime t = timeOf(e);
+                for (int i = 0; i <= DAYS + 8; i++) {
+                    LocalDate d = today.plusDays(i);
+                    if (!occurs(e, d)) continue;
+                    LocalDateTime when = d.atTime(t == null ? LocalTime.of(9, 0) : t);
+                    switch (rem) {
+                        case "1h": when = when.minusHours(1); break;
+                        case "1d": when = when.minusDays(1); break;
+                        case "1w": when = when.minusWeeks(1); break;
+                        default: break; // "at"
+                    }
+                    long at = when.atZone(z).toInstant().toEpochMilli();
+                    if (at <= now + 1000 || at > now + (DAYS + 1) * 86_400_000L) continue;
+                    String title = emoji(e.optString("type", "event")) + " " + e.optString("title", "Event");
+                    String body = (t == null ? "All day" : t.toString()) + " · "
+                            + d.format(DateTimeFormatter.ofPattern("EEE d MMM"));
+                    Alert ex = byTime.get(at);
+                    if (ex == null) {
+                        Alert a = new Alert();
+                        a.at = at; a.title = title; a.body = body; a.type = "notify";
+                        byTime.put(at, a);
+                    } else ex.title = ex.title + " · " + title;
+                }
+            }
+        }
         for (Alert a : byTime.values()) { if (out.size() >= MAX) break; out.add(a); }
         return out;
     }
@@ -143,7 +284,34 @@ final class Scheduler {
                 up.put(new JSONObject().put("at", a.at).put("title", a.title).put("type", a.type).put("body", a.body));
             } catch (JSONException ignored) { }
         }
-        p.edit().putInt("count", list.size()).putString("upcoming", up.toString()).apply();
+        int wprev = p.getInt("wcount", 0);
+        for (int i = 0; i < wprev; i++) {
+            PendingIntent pi = PendingIntent.getBroadcast(c, WBASE + i, new Intent(c, AlertReceiver.class).setAction(ACT_WISH + "." + i),
+                    PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE);
+            if (pi != null) { am.cancel(pi); pi.cancel(); }
+        }
+        List<Job> jobs = computeWishes(c);
+        int wn = Math.min(jobs.size(), 200);
+        for (int i = 0; i < wn; i++) {
+            Job jb = jobs.get(i);
+            Intent in = new Intent(c, AlertReceiver.class).setAction(ACT_WISH + "." + i)
+                    .putExtra("type", jb.type).putExtra("id", jb.id).putExtra("date", jb.date).putExtra("name", jb.name)
+                    .putExtra("phone", jb.phone).putExtra("channel", jb.channel).putExtra("msg", jb.msg).putExtra("time", jb.time);
+            setAlarm(c, am, jb.at, "notify", PendingIntent.getBroadcast(c, WBASE + i, in, FLAGS));
+            if ("wish".equals(jb.type)) {
+                try {
+                    up.put(new JSONObject().put("at", jb.at).put("title", "Wish → " + jb.name + ("sms".equals(jb.channel) ? " (SMS)" : " (WhatsApp)"))
+                            .put("type", "wish").put("body", jb.msg));
+                } catch (JSONException ignored) { }
+            }
+        }
+        // keep the "Coming up" list in time order
+        List<JSONObject> ul = new ArrayList<>();
+        for (int i = 0; i < up.length(); i++) ul.add(up.optJSONObject(i));
+        ul.sort((a, b) -> Long.compare(a.optLong("at"), b.optLong("at")));
+        up = new JSONArray();
+        for (JSONObject o : ul) up.put(o);
+        p.edit().putInt("count", list.size()).putInt("wcount", wn).putString("upcoming", up.toString()).apply();
 
         // Safety net: re-plan shortly after every midnight so the 7-day window keeps rolling.
         Intent r = new Intent(c, AlertReceiver.class).setAction(ACT_REFRESH);

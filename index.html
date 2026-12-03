@@ -101,7 +101,7 @@ main{padding:0 14px 130px}
 .sel.sm{padding:7px 28px 7px 10px;font-size:13px;width:100%}
 .inp{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:12px;font-size:16px;outline:none}
 .inp:focus{border-color:var(--ac)}
-textarea.inp{font-size:12px;font-family:ui-monospace,monospace}
+#bk{font-size:12px;font-family:ui-monospace,monospace}
 .fab{position:fixed;right:18px;bottom:calc(86px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:19px;border:0;background:var(--ac);color:var(--acTx);font-size:30px;font-weight:300;box-shadow:0 8px 20px rgba(79,107,255,.38);z-index:5;display:none}
 /* nav */
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--sf);border-top:1px solid var(--line);display:flex;padding:6px 8px calc(8px + env(safe-area-inset-bottom));z-index:6}
@@ -131,9 +131,9 @@ nav button.on{color:var(--ac)}nav button.on .ib{background:var(--acT)}
 .tests button{border:1px solid var(--line);background:var(--sf);border-radius:16px;padding:14px 10px;font-weight:650;font-size:14px;box-shadow:var(--sh)}
 .tests button span{display:block;font-size:24px;margin-bottom:4px}
 /* sheet */
-#sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;z-index:10}
-#sheet.open{display:flex}
-#sheet .in{background:var(--sf);width:100%;border-radius:26px 26px 0 0;padding:10px 18px calc(18px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
+#sheet,#esheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;z-index:10}
+#sheet.open,#esheet.open{display:flex}
+#sheet .in,#esheet .in{background:var(--sf);width:100%;border-radius:26px 26px 0 0;padding:10px 18px calc(18px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
 .grab{width:40px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 12px}
 .shh{display:flex;justify-content:space-between;align-items:center;gap:10px}.shh h3{margin:0;font-size:19px}
 .lab{font-size:11.5px;font-weight:750;color:var(--mu);margin:16px 0 7px;text-transform:uppercase;letter-spacing:.5px}
@@ -144,6 +144,27 @@ nav button.on{color:var(--ac)}nav button.on .ib{background:var(--acT)}
 .seg{display:flex;background:var(--sf2);border-radius:12px;padding:3px;gap:2px}
 .seg button{flex:1;border:0;background:none;padding:9px 2px;border-radius:10px;font-size:13px;font-weight:650;color:var(--mu)}
 .seg button.on{background:var(--sf);color:var(--tx);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+/* calendar & events */
+.mh{display:flex;align-items:center;gap:8px;margin:8px 2px 10px}.mh h2{flex:1;margin:0;font-size:19px;font-weight:750}
+.mh .back{width:38px;height:38px;font-size:20px}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.gh{text-align:center;font-size:11px;font-weight:750;color:var(--mu);padding:2px 0 6px}
+.gc{aspect-ratio:1/1.08;border-radius:12px;display:flex;flex-direction:column;align-items:center;padding-top:7px;gap:5px;font-size:14px;font-weight:650;border:0;background:none;color:var(--tx)}
+.gc.out{opacity:.32}.gc.td{color:var(--ac);font-weight:850}.gc.on{background:var(--ac);color:var(--acTx)}
+.gc .dots{display:flex;gap:3px;height:6px}.gc .dots i{width:6px;height:6px;border-radius:50%}
+.gc.on .dots i{box-shadow:0 0 0 1.5px rgba(255,255,255,.85)}
+.legend{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;font-size:11.5px;color:var(--mu)}.legend span{display:inline-flex;align-items:center;gap:5px}.legend i{width:7px;height:7px;border-radius:50%;background:var(--c)}
+.er{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.er:last-child{border-bottom:0}
+.ei{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;font-size:19px;background:var(--ct);flex:0 0 auto}
+.et{flex:1;min-width:0}.et b{display:block;font-size:14.5px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.et small{color:var(--mu);font-size:12px}
+.wb{font-size:11px;font-weight:750;padding:4px 8px;border-radius:10px;background:var(--sf2);white-space:nowrap}.wb.ok{color:var(--ok)}.wb.bad{color:var(--bad)}.wb.mu{color:var(--mu)}
+.cnt{font-size:12px;font-weight:750;color:var(--c);white-space:nowrap;text-align:right}.cnt small{display:block;color:var(--mu);font-weight:500;font-size:11px}
+.msg{font-size:15px;line-height:1.45;resize:vertical;min-height:84px}
+.toks{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
+.chipb{border:1px dashed var(--line);background:none;border-radius:10px;padding:5px 9px;font-size:12px;font-weight:650;color:var(--mu)}
+.prevmsg{margin-top:12px;font-size:13px;background:var(--sf2);border-radius:12px;padding:10px 12px;line-height:1.5}
+.wishbox{margin-top:16px;border:1px solid #ec489955;border-radius:16px;padding:12px 14px;background:linear-gradient(180deg,#ec489914,transparent)}
+.whd{display:flex;align-items:center;gap:10px;font-weight:700}.whd small{display:block;color:var(--mu);font-weight:400;font-size:12px;margin-top:2px}
 /* onboarding */
 #ob{position:fixed;inset:0;background:var(--bg);z-index:20;overflow:auto;display:none;padding:calc(28px + env(safe-area-inset-top)) 18px calc(24px + env(safe-area-inset-bottom))}
 #ob.open{display:block}
@@ -160,9 +181,10 @@ nav button.on{color:var(--ac)}nav button.on .ib{background:var(--acT)}
 </head>
 <body>
 <main id="main"></main>
-<button class="fab" id="fab" onclick="openItem(view==='edit'?'sched':'day',null)" aria-label="Add activity">+</button>
+<button class="fab" id="fab" onclick="fabClick()" aria-label="Add">+</button>
 <nav>
-  <button data-v="day" onclick="go('day')"><span class="ib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span>Today</button>
+  <button data-v="day" onclick="go('day')"><span class="ib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>Today</button>
+  <button data-v="cal" onclick="go('cal')"><span class="ib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/></svg></span>Calendar</button>
   <button data-v="sched" onclick="go('sched')"><span class="ib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 2 7l10 5 10-5-10-5z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg></span>Plan</button>
   <button data-v="settings" onclick="go('settings')"><span class="ib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span>Settings</button>
 </nav>
@@ -187,6 +209,43 @@ nav button.on{color:var(--ac)}nav button.on .ib{background:var(--acT)}
     </div>
   </div>
 </div>
+<div id="esheet" onclick="if(event.target===this)closeEv()">
+  <div class="in">
+    <div class="grab"></div>
+    <div class="shh"><h3 id="evH">New event</h3><span class="pill" id="evNote"></span></div>
+    <div class="lab">Type</div><div class="cats" id="eType"></div>
+    <div class="lab">Title</div><input class="inp" id="eTitle" placeholder="e.g. Mom's birthday, Client call">
+    <div class="two">
+      <div><div class="lab">Date</div><input class="inp" type="date" id="eDate" onchange="updMsgPrev()"></div>
+      <div id="eTimeWrap"><div class="lab">Time</div><input class="inp" type="time" id="eTime"></div>
+    </div>
+    <div class="st" style="border:0;padding:10px 0 0"><div class="stx">All day</div><button class="tg" id="eAllDay" onclick="evAllDay=!evAllDay;refreshEvSheet()"></button></div>
+    <div class="lab">Repeats</div>
+    <div class="seg" id="eRepeat"><button data-v="none">Once</button><button data-v="weekly">Weekly</button><button data-v="monthly">Monthly</button><button data-v="yearly">Yearly</button></div>
+    <div class="lab">Remind me</div>
+    <div class="seg" id="eRemind"><button data-v="none">No</button><button data-v="at">At time</button><button data-v="1h">1 hr</button><button data-v="1d">1 day</button><button data-v="1w">1 week</button></div>
+    <div id="wishWrap"><div class="wishbox">
+      <div class="whd"><span style="font-size:22px">🎁</span><div style="flex:1">Send a wish<small id="wishSub">Automatically, on the day</small></div><button class="tg" id="eWishOn" onclick="evWishOn=!evWishOn;refreshEvSheet()"></button></div>
+      <div id="wishBody">
+        <div class="lab">To</div>
+        <button class="btn full" id="eContactBtn" onclick="pickContact()">👤 Choose from contacts</button>
+        <input class="inp" id="ePhone" type="tel" placeholder="or type a phone number" style="margin-top:8px" oninput="updMsgPrev()">
+        <div class="lab">Send via</div>
+        <div class="seg" id="eChan"><button data-v="sms">💬 SMS · automatic</button><button data-v="whatsapp">🟢 WhatsApp · 1 tap</button></div>
+        <div class="lab">Message</div>
+        <textarea class="inp msg" id="eMsg" oninput="updMsgPrev()"></textarea>
+        <div class="toks"><button class="chipb" onclick="insTok('{name}')">+ first name</button><button class="chipb" onclick="insTok('{age}')">+ age (30)</button><button class="chipb" onclick="insTok('{nth}')">+ 30th</button></div>
+        <div class="two"><div><div class="lab">Send at</div><input class="inp" type="time" id="eWishTime" onchange="updMsgPrev()"></div>
+          <div class="hint" style="align-self:end;margin:0 0 6px">You'll get a preview at 8 PM the evening before, with a "Don't send" button.</div></div>
+        <div class="prevmsg" id="eMsgPrev"></div>
+      </div>
+    </div></div>
+    <div class="row2" style="margin-top:20px">
+      <button class="btn dg" id="eDel" onclick="delEvent()">Delete</button><span style="flex:1"></span>
+      <button class="btn" onclick="closeEv()">Cancel</button><button class="btn pr" onclick="saveEvent()">Save</button>
+    </div>
+  </div>
+</div>
 <div id="ob"></div>
 <div id="toast"></div>
 
@@ -199,7 +258,7 @@ const PHONE=IOS?'iPhone':'phone';
 const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const DOWL=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-const ICON={off:'',notify:'🔔',alarm:'⏰'};
+const ICON={off:'',notify:'🔔',alarm:'⏰',wish:'🎁'};
 const uid=()=>Math.random().toString(36).slice(2,10);
 const tm=s=>{const[h,m]=String(s).split(':').map(Number);return h*60+m};
 const dur=(s,e)=>((tm(e)-tm(s))%1440+1440)%1440;
@@ -247,16 +306,17 @@ const DEFAULT={v:2,
       ['Entertainment','21:00','22:00'],['Buffer','22:00','00:00']])}},
   weekMap:{0:'weekend',1:'weekday',2:'weekday',3:'weekday',4:'weekday',5:'weekday',6:'weekend'},
   overrides:{},
-  settings:{theme:'system',snooze:5,paused:false,onboarded:false,calAll:false,calHash:'',calAt:0}
+  events:[],
+  settings:{theme:'system',snooze:5,paused:false,onboarded:false,calAll:false,calHash:'',calAt:0,showPhoneCal:false}
 };
 
 /* ---------- state ---------- */
-let S, view='day', selDay=key(new Date()), editSid=null, sheetCtx=null, sheetCat='buffer', catTouched=false, webTimers=[];
+let S, view='day', calMonth=null, calSel=null, phoneCache={}, pendingImport=false, pendingPhoneCal=false, selDay=key(new Date()), editSid=null, sheetCtx=null, sheetCat='buffer', catTouched=false, webTimers=[];
 function load(){
   let raw=null; try{raw=NATIVE?Android.getState():localStorage.getItem('routine')}catch(e){}
   try{S=raw?JSON.parse(raw):null}catch(e){S=null}
   if(!S||!S.schedules||!Object.keys(S.schedules).length){S=clone(DEFAULT);save(true)}
-  S.overrides=S.overrides||{};S.weekMap=S.weekMap||clone(DEFAULT.weekMap);
+  S.overrides=S.overrides||{};S.weekMap=S.weekMap||clone(DEFAULT.weekMap);S.events=S.events||[];
   S.settings=Object.assign({},DEFAULT.settings,S.settings||{});
 }
 function save(quiet){
@@ -294,6 +354,69 @@ const PERMS=[
   {k:'fullscreen',i:'📱',t:'Full-screen alarms',d:'Alarms take over the lock screen like a clock app.',fix:()=>"Android.openSetting('fullscreen')",btn:'Allow'},
   {k:'battery',i:'🔋',t:'No battery restriction',d:'Stops Android delaying alarms overnight.',fix:()=>"Android.openSetting('battery')",btn:'Allow'}];
 function missing(s){return s?PERMS.filter(p=>!s[p.k]):[]}
+
+/* ---------- personal events ---------- */
+const ETYPES={birthday:{n:'Birthday',e:'🎂',c:'#ec4899'},anniversary:{n:'Anniversary',e:'💍',c:'#ef4444'},
+  meeting:{n:'Meeting',e:'💼',c:'#3b82f6'},reminder:{n:'Reminder',e:'🔔',c:'#f59e0b'},event:{n:'Event',e:'📌',c:'#22c55e'}};
+const PHONEC={n:'Phone calendar',e:'📅',c:'#64748b'};
+const DEFMSG={birthday:'Happy birthday {name}! 🎂 Wishing you a wonderful year ahead. Have a great day!',
+  anniversary:'Happy anniversary {name}! ❤️ Wishing you many more years of happiness together.'};
+const REPL={none:'',weekly:'Every week',monthly:'Every month',yearly:'Every year'};
+const pad2=n=>String(n).padStart(2,'0');
+const daysIn=(y,m)=>new Date(y,m+1,0).getDate();
+function yearlyKey(date,y){const[,m,d]=date.split('-').map(Number);return `${y}-${pad2(m)}-${pad2(Math.min(d,daysIn(y,m-1)))}`}
+function evOccurs(e,d){
+  if(!e.date)return false;const dk=key(d),b=fromKey(e.date);
+  switch(e.repeat){
+    case 'yearly':if(!e.noYear&&d.getFullYear()<b.getFullYear())return false;return yearlyKey(e.date,d.getFullYear())===dk;
+    case 'monthly':return dk>=e.date&&d.getDate()===Math.min(b.getDate(),daysIn(d.getFullYear(),d.getMonth()));
+    case 'weekly':return dk>=e.date&&d.getDay()===b.getDay();
+    default:return dk===e.date;
+  }
+}
+const eventsOn=d=>S.events.filter(e=>evOccurs(e,d)).sort((a,b)=>(a.time||'').localeCompare(b.time||''));
+function nextOcc(e,from){let d=new Date(from||new Date());d.setHours(0,0,0,0);for(let i=0;i<400;i++){if(evOccurs(e,d))return d;d=addDays(d,1)}return null}
+const ordSuffix=n=>{const m=n%100;return m>=11&&m<=13?'th':({1:'st',2:'nd',3:'rd'}[n%10]||'th')};
+function ageOn(e,d){if(e.noYear||e.repeat!=='yearly')return 0;const a=d.getFullYear()-fromKey(e.date).getFullYear();return a>0?a:0}
+function renderMsg(tpl,e,d){
+  const first=String(e.contact&&e.contact.name||'').trim().split(/\s+/)[0]||'';const a=ageOn(e,d);
+  return String(tpl).replace(/\{name\}/g,first).replace(/\{age\}/g,a?String(a):'').replace(/\{nth\}/g,a?a+ordSuffix(a):'').replace(/  +/g,' ').trim();
+}
+function wishState(e,d){
+  if(!e.wish||!e.wish.on)return '';const s=NATIVE?Android.wishStatus(e.id,key(d)):'';
+  return ({sent:'<span class="wb ok">✓ Wish sent</span>',sending:'<span class="wb mu">Sending…</span>',failed:'<span class="wb bad">⚠ Not sent</span>',
+    skipped:'<span class="wb mu">Won\'t send</span>',notified:'<span class="wb ok">✓ Reminded</span>'})[s]
+    ||`<span class="wb">${e.wish.channel==='sms'?'💬':'🟢'} ${e.wish.time||'00:05'}</span>`;
+}
+/* phone calendar (read-only) */
+function phoneRange(from,to){
+  if(!NATIVE||!S.settings.showPhoneCal)return [];const k=from+'_'+to;
+  if(!phoneCache[k]){try{phoneCache[k]=JSON.parse(Android.calendarEvents(from,to))}catch(e){phoneCache[k]=[]}}
+  return phoneCache[k];
+}
+const utcKey=ms=>new Date(ms).toISOString().slice(0,10);
+function phoneOn(d){
+  const m0=new Date(d.getFullYear(),d.getMonth(),1),from=+addDays(m0,-7),to=+addDays(new Date(d.getFullYear(),d.getMonth()+1,1),7);
+  const s0=new Date(d);s0.setHours(0,0,0,0);const s=+s0,e=s+864e5,dk=key(d);
+  return phoneRange(from,to).filter(p=>p.allDay?(dk>=utcKey(p.begin)&&dk<utcKey(p.end)):(p.begin<e&&p.end>s));
+}
+const hhmm=ms=>{const d=new Date(ms);return pad2(d.getHours())+':'+pad2(d.getMinutes())};
+function evRow(e,d,extra){
+  const T=ETYPES[e.type]||ETYPES.event,a=ageOn(e,d);
+  const sub=[e.time||'All day',e.type==='birthday'&&a?'turns '+a:'',e.type==='anniversary'&&a?a+ordSuffix(a)+' year':'',REPL[e.repeat]||''].filter(Boolean).join(' · ');
+  return `<div class="er" style="${cv(T.c)}" onclick="openEvent('${e.id}')"><div class="ei">${T.e}</div><div class="et"><b>${esc(e.title)}</b><small>${sub}</small></div>${extra||wishState(e,d)}</div>`;
+}
+function phRow(p){
+  return `<div class="er" style="${cv(PHONEC.c)}" onclick="toast('From your phone calendar (${esc(p.cal).replace(/'/g,'')}). Edit it in your calendar app.')"><div class="ei">📅</div>
+    <div class="et"><b>${esc(p.title)}</b><small>${p.allDay?'All day':hhmm(p.begin)+'–'+hhmm(p.end)}${p.cal?' · '+esc(p.cal):''}${p.loc?' · '+esc(p.loc):''}</small></div></div>`;
+}
+function todayEventsHTML(){
+  const t=new Date();t.setHours(0,0,0,0);const t1=addDays(t,1);
+  const ev=eventsOn(t),ph=phoneOn(t),tm=eventsOn(t1).filter(e=>e.type==='birthday'||e.type==='anniversary');
+  if(!ev.length&&!ph.length&&!tm.length)return '';
+  return `<div class="sec">Today's events</div><div class="card" style="padding:2px 14px">${ev.map(e=>evRow(e,t)).join('')}${ph.map(phRow).join('')}
+    ${tm.map(e=>evRow(e,t1,`<span class="wb">Tomorrow</span>`)).join('')}</div>`;
+}
 
 /* ---------- now ---------- */
 function current(){
@@ -353,10 +476,11 @@ function schedOpts(sel,blank){
 
 /* ---------- views ---------- */
 function go(v){view=v;render();window.scrollTo(0,0)}
+function fabClick(){if(view==='cal')openEvent(null,calSel);else openItem(view==='edit'?'sched':'day',null)}
 function render(){
   applyTheme();
-  $('#main').innerHTML=view==='day'?dayHTML():view==='sched'?schedHTML():view==='edit'?editHTML():settingsHTML();
-  $('#fab').style.display=(view==='day'||view==='edit')?'block':'none';
+  $('#main').innerHTML=view==='day'?dayHTML():view==='cal'?calHTML():view==='sched'?schedHTML():view==='edit'?editHTML():settingsHTML();
+  $('#fab').style.display=(view==='day'||view==='edit'||view==='cal')?'block':'none';
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===(view==='edit'?'sched':view)));
   if($('#ob').classList.contains('open'))renderOb();
 }
@@ -377,7 +501,9 @@ function bannersHTML(){
     if(!S.settings.calAt) h+=`<div class="warnbar"><div><b>🔕 Alerts aren't on yet</b>Add your plan to the ${PHONE} Calendar to get alerts.</div><button class="btn sm pr" onclick="go('settings')">Set up</button></div>`;
     else if(calStale()) h+=`<div class="warnbar"><div><b>📅 Calendar is out of date</b>You changed your plan since you last added it.</div><button class="btn sm pr" onclick="go('settings')">Update</button></div>`;
   }
-  const m=missing(status());
+  const m=missing(status()),st0=status();
+  if(st0&&!st0.sms&&S.events.some(e=>e.wish&&e.wish.on&&e.wish.channel==='sms'))
+    h+=`<div class="warnbar"><div><b>💬 Wishes can't send</b>SMS permission is off, so automatic wishes will fail.</div><button class="btn sm pr" onclick="Android.requestPerm('sms')">Allow</button></div>`;
   if(m.length) h+=`<div class="warnbar"><div><b>⚠ Alarms may not ring</b>${m.length} setting${m.length>1?'s':''} still need${m.length>1?'':'s'} your OK.</div><button class="btn sm pr" onclick="openOb()">Fix</button></div>`;
   return h;
 }
@@ -389,7 +515,7 @@ function dayHTML(){
   days+=`<label class="day pick${far?' on':''}"><small>${far?MON[fromKey(selDay).getMonth()]:'More'}</small><b>${far?fromKey(selDay).getDate():'📅'}</b><input type="date" min="${tk}" value="${selDay}" onclick="try{this.showPicker()}catch(e){}" onchange="if(this.value)pickDay(this.value)"></label>`;
   const d=fromKey(selDay),info=dayInfo(selDay),isToday=selDay===tk,isTmr=selDay===key(addDays(now,1));
   return `<div class="top"><div><small>${greet()}</small><h1>${DOWL[now.getDay()]}, ${now.getDate()} ${MON[now.getMonth()]}</h1></div></div>
-  ${heroHTML()}${bannersHTML()}
+  ${heroHTML()}${bannersHTML()}${todayEventsHTML()}
   <div class="days">${days}</div>
   <div class="dh"><h2>${isToday?'Today':isTmr?'Tomorrow':DOWL[d.getDay()]}<small>${d.getDate()} ${MON[d.getMonth()]}</small></h2>
     <span class="pill${info.custom?' cust':''}">${info.custom?'✎ Edited · '+esc(info.label):esc(info.label)+' plan'}</span></div>
@@ -408,6 +534,143 @@ function applySched(sid){
   save();render();
 }
 function resetDay(){if(confirm('Discard changes for this date and go back to the template?')){delete S.overrides[selDay];save();render()}}
+
+/* ---------- calendar view ---------- */
+function calHTML(){
+  const now=new Date();now.setHours(0,0,0,0);
+  if(!calMonth)calMonth=new Date(now.getFullYear(),now.getMonth(),1);
+  if(!calSel)calSel=key(now);
+  const y=calMonth.getFullYear(),m=calMonth.getMonth(),lead=(calMonth.getDay()+6)%7;
+  let cells=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=>`<div class="gh">${d[0]}</div>`).join('');
+  for(let i=0;i<42;i++){
+    const d=new Date(y,m,1-lead+i),k=key(d);if(i>=35&&d.getMonth()!==m)break;
+    const ev=eventsOn(d),ph=phoneOn(d);
+    const dots=[...ev.map(e=>(ETYPES[e.type]||ETYPES.event).c),...(ph.length?[PHONEC.c]:[])].slice(0,4).map(c=>`<i style="background:${c}"></i>`).join('');
+    cells+=`<button class="gc${d.getMonth()!==m?' out':''}${k===key(now)?' td':''}${k===calSel?' on':''}" onclick="calSel='${k}';render()">${d.getDate()}<span class="dots">${dots}</span></button>`;
+  }
+  const sd=fromKey(calSel),sev=eventsOn(sd),sph=phoneOn(sd);
+  const dayList=sev.map(e=>evRow(e,sd)).join('')+sph.map(phRow).join('')
+    ||`<div class="hint" style="margin:10px 0">Nothing on this day. <a href="#" onclick="openEvent(null,'${calSel}');return false">+ Add an event</a></div>`;
+  // coming up: next 60 days
+  const up=[];
+  for(let i=0;i<60&&up.length<12;i++){const d=addDays(now,i);for(const e of eventsOn(d))if(up.length<12)up.push([e,d,i])}
+  const upHTML=up.map(([e,d,i])=>{const T=ETYPES[e.type]||ETYPES.event;
+    return evRow(e,d,`<div class="cnt" style="--c:${T.c}">${i===0?'Today':i===1?'Tomorrow':'in '+i+' days'}<small>${DOW[d.getDay()]} ${d.getDate()} ${MON[d.getMonth()]}</small></div>`)}).join('')
+    ||`<div class="hint" style="margin:10px 0">No events in the next 60 days.</div>`;
+  const st=status();
+  const tools=NATIVE?`<div class="sec">From your phone</div><div class="card" style="padding:4px 14px">
+      <div class="st"><div class="si">👥</div><div class="stx">Import birthdays & anniversaries<small>Brings in every date saved in your contacts, with phone numbers. Run it again anytime to pick up new ones.</small></div><button class="btn sm pr" onclick="importContacts()">Import</button></div>
+      <div class="st"><div class="si">📅</div><div class="stx">Show my phone calendar<small>Meetings and events from Google, Outlook and others appear here (read-only).</small></div><button class="tg${S.settings.showPhoneCal&&st&&st.calendar?' on':''}" onclick="togglePhoneCal()"></button></div></div>`:'';
+  const leg=Object.values(ETYPES).map(t=>`<span style="--c:${t.c}"><i></i>${t.n}</span>`).join('')+(NATIVE&&S.settings.showPhoneCal?`<span style="--c:${PHONEC.c}"><i></i>Phone</span>`:'');
+  return `<div class="top"><div><small>Birthdays, anniversaries & events</small><h1>Calendar</h1></div></div>
+  <div class="card"><div class="mh"><button class="back" onclick="calMonth=new Date(${y},${m-1},1);render()">‹</button><h2>${['January','February','March','April','May','June','July','August','September','October','November','December'][m]} ${y}</h2>
+    <button class="btn sm" onclick="calMonth=null;calSel=null;render()">Today</button><button class="back" onclick="calMonth=new Date(${y},${m+1},1);render()">›</button></div>
+    <div class="grid">${cells}</div><div class="legend">${leg}</div></div>
+  <div class="sec">${calSel===key(now)?'Today':DOWL[sd.getDay()]+', '+sd.getDate()+' '+MON[sd.getMonth()]}</div><div class="card" style="padding:2px 14px">${dayList}</div>
+  <div class="sec">Coming up</div><div class="card" style="padding:2px 14px">${upHTML}</div>
+  ${tools}`;
+}
+function togglePhoneCal(){
+  const st=status();
+  if(!S.settings.showPhoneCal&&st&&!st.calendar){pendingPhoneCal=true;Android.requestPerm('calendar');return}
+  S.settings.showPhoneCal=!S.settings.showPhoneCal;phoneCache={};save(true);render();
+}
+function parseCDate(s){
+  s=String(s||'').trim();let m;
+  if((m=s.match(/^(\d{4})-(\d{2})-(\d{2})/)))return {date:`${m[1]}-${m[2]}-${m[3]}`,noYear:false};
+  if((m=s.match(/^--(\d{2})-?(\d{2})$/)))return {date:`2000-${m[1]}-${m[2]}`,noYear:true};
+  if((m=s.match(/^(\d{4})(\d{2})(\d{2})$/)))return {date:`${m[1]}-${m[2]}-${m[3]}`,noYear:false};
+  return null;
+}
+function importContacts(){
+  const st=status();if(!st)return;
+  if(!st.contacts){pendingImport=true;Android.requestPerm('contacts');return}
+  let list=[];try{list=JSON.parse(Android.importContactEvents())}catch(e){}
+  let add=0,upd=0,skip=0;
+  for(const x of list){
+    const p=parseCDate(x.date);if(!p){skip++;continue}
+    const ex=S.events.find(e=>e.source==='contacts'&&e.contactId===x.contactId&&e.type===x.type);
+    if(ex){ex.date=p.date;ex.noYear=p.noYear;ex.contact=Object.assign({},ex.contact,{name:x.name});if(x.phone&&!(ex.contact.phone))ex.contact.phone=x.phone;upd++}
+    else{S.events.push({id:uid(),type:x.type,title:x.type==='birthday'?`${x.name}'s birthday`:`${x.name}'s anniversary`,date:p.date,noYear:p.noYear,time:null,
+      repeat:'yearly',remind:'at',contact:{name:x.name,phone:x.phone||''},wish:{on:false,channel:'sms',message:DEFMSG[x.type],time:'00:05'},
+      source:'contacts',contactId:x.contactId,created:Date.now()});add++}
+  }
+  save(true);render();
+  toast(list.length?`Imported ${add} new, updated ${upd}${skip?`, ${skip} skipped (odd date format)`:''}. Tap any of them to set up a wish.`:'No birthdays or anniversaries found in your contacts.');
+}
+
+/* ---------- event sheet ---------- */
+let evCtx=null,evType='event',evContact=null,evAllDay=false,evWishOn=false;
+function openEvent(id,dateKey){
+  const e=id?S.events.find(x=>x.id===id):null;if(id&&!e)return;
+  evCtx={id};evType=e?e.type:'event';evContact=e&&e.contact&&e.contact.name?{...e.contact}:null;
+  $('#evH').textContent=id?'Edit event':'New event';
+  $('#evNote').textContent=e&&e.source==='contacts'?(e.noYear?'From contacts · year unknown':'From contacts'):'';
+  $('#evNote').style.display=$('#evNote').textContent?'':'none';
+  $('#eTitle').value=e?e.title:'';$('#eDate').value=e?e.date:(dateKey||key(new Date()));
+  evAllDay=e?!e.time:false;$('#eTime').value=e&&e.time?e.time:'09:00';
+  setSeg('eRepeat',e?e.repeat:'none');setSeg('eRemind',e?e.remind:'at');
+  const w=(e&&e.wish)||{};evWishOn=!!w.on;setSeg('eChan',w.channel||'sms');
+  $('#eMsg').value=w.message||DEFMSG[evType]||'';$('#eWishTime').value=w.time||'00:05';
+  $('#ePhone').value=e&&e.contact?e.contact.phone||'':'';
+  $('#eDel').style.display=id?'':'none';
+  refreshEvSheet();$('#esheet').classList.add('open');
+}
+function closeEv(){$('#esheet').classList.remove('open');evCtx=null}
+function setEType(t){
+  const was=evType;evType=t;
+  if(t==='birthday'||t==='anniversary'){setSeg('eRepeat','yearly');evAllDay=true;
+    const m=$('#eMsg').value.trim();if(!m||m===DEFMSG[was])$('#eMsg').value=DEFMSG[t]}
+  refreshEvSheet();
+}
+function refreshEvSheet(){
+  $('#eType').innerHTML=Object.entries(ETYPES).map(([k,t])=>`<button class="${k===evType?'on':''}" style="${cv(t.c)}" onclick="setEType('${k}')">${t.e} ${t.n}</button>`).join('');
+  $('#eAllDay').classList.toggle('on',evAllDay);$('#eTimeWrap').style.opacity=evAllDay?.35:1;$('#eTime').disabled=evAllDay;
+  const at=document.querySelector('#eRemind button[data-v=at]');if(at)at.textContent=evAllDay?'9 AM':'At time';
+  const wishable=evType==='birthday'||evType==='anniversary';
+  $('#wishWrap').style.display=wishable?'':'none';
+  $('#eWishOn').style.display=NATIVE?'':'none';
+  $('#wishSub').textContent=NATIVE?'Automatically, on the day':'Automatic wishes need the Android app';
+  $('#eWishOn').classList.toggle('on',evWishOn);$('#wishBody').style.display=NATIVE&&evWishOn?'':'none';
+  $('#eContactBtn').textContent=evContact&&evContact.name?'👤 '+evContact.name+'  ·  change':'👤 Choose from contacts';
+  updMsgPrev();
+}
+function insTok(t){const a=$('#eMsg'),p=a.selectionStart??a.value.length;a.value=a.value.slice(0,p)+t+a.value.slice(p);a.focus();updMsgPrev()}
+function pickContact(){if(NATIVE)Android.pickContact();else toast('Contact picking needs the Android app')}
+window.onContactPicked=s=>{try{const c=JSON.parse(s);evContact={name:c.name,phone:c.phone};$('#ePhone').value=c.phone||'';
+  if(!$('#eTitle').value.trim()&&(evType==='birthday'||evType==='anniversary'))$('#eTitle').value=`${c.name}'s ${evType}`;refreshEvSheet()}catch(e){}};
+function draftEvent(){
+  const old=evCtx&&evCtx.id?S.events.find(x=>x.id===evCtx.id):null,phone=$('#ePhone').value.trim();
+  const contact=(evContact||phone)?{name:evContact?evContact.name:'',phone}:(old&&old.contact)||null;
+  return Object.assign({},old||{created:Date.now()},{id:old?old.id:uid(),type:evType,title:$('#eTitle').value.trim(),date:$('#eDate').value,
+    time:evAllDay?null:($('#eTime').value||null),repeat:getSeg('eRepeat')||'none',remind:getSeg('eRemind')||'none',contact,
+    wish:{on:evWishOn,channel:getSeg('eChan')||'sms',message:$('#eMsg').value.trim(),time:$('#eWishTime').value||'00:05'}});
+}
+function updMsgPrev(){
+  const el=$('#eMsgPrev');if(!el||!evCtx)return;const e=draftEvent();
+  if(!e.wish.on||!e.date){el.style.display='none';return}el.style.display='';
+  const d=nextOcc(e)||fromKey(e.date),who=(e.contact&&(e.contact.name||e.contact.phone))||'Your contact';
+  const warn=/\{(age|nth)\}/.test(e.wish.message)&&!ageOn(e,d)?`<div style="color:var(--warn);margin-top:6px">⚠ Birth year unknown, so {age}/{nth} will be left out. Set the real year in Date to use them.</div>`:'';
+  el.innerHTML=`<b>${esc(who)} gets this on ${DOW[d.getDay()]} ${d.getDate()} ${MON[d.getMonth()]} at ${e.wish.time}:</b><br>${esc(renderMsg(e.wish.message,e,d))}${warn}`;
+}
+function saveEvent(){
+  const e=draftEvent(),old=evCtx.id?S.events.find(x=>x.id===evCtx.id):null;
+  if(!e.title&&e.contact&&e.contact.name&&(e.type==='birthday'||e.type==='anniversary'))e.title=`${e.contact.name}'s ${e.type}`;
+  if(!e.title){toast('Give the event a title');return}
+  if(!e.date){toast('Pick a date');return}
+  if(old&&old.noYear&&e.date.slice(0,4)!==old.date.slice(0,4))e.noYear=false;
+  if(e.wish.on){
+    if(!e.contact||!e.contact.phone){toast('Choose a contact or type a phone number for the wish');return}
+    if(!e.wish.message){toast('Write the wish message');return}
+    if(e.repeat==='none'&&e.type!=='event'){} 
+    const st=status();
+    if(e.wish.channel==='sms'&&st&&!st.sms){Android.requestPerm('sms');toast('Allow SMS so the wish can send by itself')}
+  }
+  if(old)Object.assign(old,e);else S.events.push(e);
+  closeEv();save();render();
+}
+function delEvent(){if(!confirm('Delete this event?'))return;S.events=S.events.filter(x=>x.id!==evCtx.id);closeEv();save();render()}
+['eRepeat','eRemind','eChan'].forEach(id=>$('#'+id).addEventListener('click',e=>{const b=e.target.closest('button');if(b){setSeg(id,b.dataset.v);updMsgPrev()}}));
 
 function schedHTML(){
   const wk=[1,2,3,4,5,6,0].map(d=>{const sc=S.schedules[S.weekMap[d]]||Object.values(S.schedules)[0];
@@ -461,7 +724,7 @@ const p2=n=>String(n).padStart(2,'0');
 const icsDt=(d,hhmm)=>`${d.getFullYear()}${p2(d.getMonth()+1)}${p2(d.getDate())}T${hhmm.replace(':','')}00`;
 const icsEsc=t=>String(t).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,'\\n');
 function calSig(){const t=key(new Date());const ov={};for(const k in S.overrides)if(k>=t)ov[k]=S.overrides[k];
-  const j=JSON.stringify([S.schedules,S.weekMap,ov,S.settings.calAll]);let h=0;for(let i=0;i<j.length;i++)h=(h*31+j.charCodeAt(i))|0;return String(h)}
+  const j=JSON.stringify([S.schedules,S.weekMap,ov,S.settings.calAll,S.events]);let h=0;for(let i=0;i<j.length;i++)h=(h*31+j.charCodeAt(i))|0;return String(h)}
 function icsEvent(L,uid,day,x,rrule,exdates,stamp){
   const C=CATS[catOf(x)],endDay=tm(x.end)<=tm(x.start)?addDays(day,1):day;
   L.push('BEGIN:VEVENT','UID:'+uid+'@daily-routine','DTSTAMP:'+stamp,'DTSTART:'+icsDt(day,x.start),'DTEND:'+icsDt(endDay,x.end));
@@ -485,6 +748,18 @@ function buildICS(){
       icsEvent(L,sid+'-'+x.id,first,x,'FREQ=WEEKLY;BYDAY='+days.map(d=>BYDAY[d]).join(','),ex,stamp);n++}
   }
   for(const k of ovDates)for(const x of S.overrides[k].items){if(!all&&x.alert==='off')continue;icsEvent(L,k+'-'+x.id,fromKey(k),x,null,null,stamp);n++}
+  for(const e of S.events){
+    const d=nextOcc(e,today);if(!d)continue;const T=ETYPES[e.type]||ETYPES.event;
+    L.push('BEGIN:VEVENT','UID:ev-'+e.id+'@daily-routine','DTSTAMP:'+stamp);
+    if(e.time){const end=new Date(d);const[h,mi]=e.time.split(':').map(Number);end.setHours(h+1,mi);
+      L.push('DTSTART:'+icsDt(d,e.time),'DTEND:'+icsDt(end,pad2(end.getHours())+':'+pad2(end.getMinutes())))}
+    else{const ds=icsDt(d,'00:00').slice(0,8),de=icsDt(addDays(d,1),'00:00').slice(0,8);L.push('DTSTART;VALUE=DATE:'+ds,'DTEND;VALUE=DATE:'+de)}
+    const rr={weekly:'WEEKLY',monthly:'MONTHLY',yearly:'YEARLY'}[e.repeat];if(rr)L.push('RRULE:FREQ='+rr);
+    L.push('SUMMARY:'+icsEsc(T.e+' '+e.title));
+    const trig=e.time?{at:'PT0M','1h':'-PT1H','1d':'-P1D','1w':'-P7D'}[e.remind]:{at:'PT9H','1h':'PT8H','1d':'-PT15H','1w':'-P6DT15H'}[e.remind];
+    if(trig)L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc(e.title),'TRIGGER:'+trig,'END:VALARM');
+    L.push('END:VEVENT');n++;
+  }
   L.push('END:VCALENDAR');
   return {text:L.join('\r\n'),count:n};
 }
@@ -526,6 +801,9 @@ function settingsHTML(){
   const s=status();
   const perm=s?PERMS.map(p=>`<div class="st"><div class="si">${p.i}</div><div class="stx">${p.t}<small>${p.d}</small></div>
       ${s[p.k]?'<span class="okb">✓ On</span>':`<button class="btn sm pr" onclick="${p.fix(s)}">${p.btn}</button>`}</div>`).join('')+
+      `<div class="st"><div class="si">💬</div><div class="stx">SMS<small>Sends birthday & anniversary wishes by itself.</small></div>${s.sms?'<span class="okb">✓ On</span>':`<button class="btn sm" onclick="Android.requestPerm('sms')">Allow</button>`}</div>`+
+      `<div class="st"><div class="si">👥</div><div class="stx">Contacts<small>Import birthdays saved in your contacts.</small></div>${s.contacts?'<span class="okb">✓ On</span>':`<button class="btn sm" onclick="Android.requestPerm('contacts')">Allow</button>`}</div>`+
+      `<div class="st"><div class="si">📅</div><div class="stx">Calendar<small>Show your phone's calendar events in the app.</small></div>${s.calendar?'<span class="okb">✓ On</span>':`<button class="btn sm" onclick="Android.requestPerm('calendar')">Allow</button>`}</div>`+
       `<div class="st"><div class="si">🚀</div><div class="stx">Autostart / background<small>On Xiaomi, Oppo, Vivo, Realme, OnePlus: turn on Autostart so alarms survive restarts.</small></div><button class="btn sm" onclick="Android.openSetting('app')">Open</button></div>`
     :'';
   const install=(IOS&&!STANDALONE)?`<div class="sec">Install</div><div class="card"><div class="st" style="border:0;padding:4px 0"><div class="si">📲</div><div class="stx">Add to Home Screen<small>In Safari tap <b>Share ⬆︎</b> → <b>Add to Home Screen</b>. It then opens like an app and your data is kept safe (Safari can clear website data after 7 days without use).</small></div></div></div>`:'';
@@ -537,7 +815,7 @@ function settingsHTML(){
       <div class="hint" style="margin:10px 0 0">Updating adds a fresh copy, so delete the old "Routine" events first. Tip: pick a separate calendar called <b>Routine</b> when adding, so you can remove it all in one go. Nothing happens when you tap the button? Use <a href="#" onclick="addToCalendar(true);return false">download the file</a>, open it from Files, then tap <b>Add All</b>.<br>⏰ Calendar alerts are notifications. For your wake-up, also set an alarm in the Clock app.</div></div>
       <div class="tests" style="grid-template-columns:1fr"><button onclick="calTest()"><span>🔔</span>Send a test alert in 2 minutes</button></div>`:'';
   let up=[];if(NATIVE){try{up=JSON.parse(Android.getUpcoming())}catch(e){}}else up=upcomingJS(7);
-  const ups=up.slice(0,10).map(a=>`<div class="up" style="${cv(CATS[detect(String(a.title).split(' · ')[0])].c)}"><i></i><span class="ut">${fmtAt(a.at)}</span><span class="un">${esc(a.title)}</span><span>${ICON[a.type]}</span></div>`).join('')
+  const ups=up.slice(0,10).map(a=>`<div class="up" style="${cv(a.type==='wish'?'#ec4899':CATS[detect(String(a.title).split(' · ')[0])].c)}"><i></i><span class="ut">${fmtAt(a.at)}</span><span class="un">${esc(a.title)}</span><span>${ICON[a.type]}</span></div>`).join('')
     ||`<div class="hint" style="margin:0">${S.settings.paused?'Alerts are paused.':'No alerts in the next 7 days.'}</div>`;
   return `<div class="top"><div><small>Alerts, look & backup</small><h1>Settings</h1></div></div>
   ${NATIVE?`<div class="sec">Alarm reliability</div><div class="card" style="padding:4px 14px">${perm}</div>`:cal}
@@ -648,14 +926,21 @@ function webSchedule(){
 
 /* ---------- misc ---------- */
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2800)}
-window.handleBack=()=>{if($('#sheet').classList.contains('open')){closeSheet();return true}if($('#ob').classList.contains('open')){finishOb();return true}if(view==='edit'){go('sched');return true}if(view!=='day'){go('day');return true}return false};
-window.onNativeResume=()=>{if(selDay<key(new Date()))selDay=key(new Date());if(!$('#sheet').classList.contains('open'))render()};
+window.handleBack=()=>{if($('#esheet').classList.contains('open')){closeEv();return true}if($('#sheet').classList.contains('open')){closeSheet();return true}if($('#ob').classList.contains('open')){finishOb();return true}if(view==='edit'){go('sched');return true}if(view!=='day'){go('day');return true}return false};
+window.onNativeResume=()=>{
+  phoneCache={};if(selDay<key(new Date()))selDay=key(new Date());
+  const st=status();
+  if(pendingImport&&st&&st.contacts){pendingImport=false;importContacts();return}
+  if(pendingPhoneCal&&st&&st.calendar){pendingPhoneCal=false;S.settings.showPhoneCal=true;save(true)}
+  if(!$('#sheet').classList.contains('open')&&!$('#esheet').classList.contains('open'))render();
+  if($('#esheet').classList.contains('open'))updMsgPrev();
+};
 try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>render())}catch(e){}
 load();applyTheme();render();
 if((NATIVE||IOS)&&!S.settings.onboarded)openOb();
 if(!NATIVE&&location.protocol.startsWith('http')){try{navigator.serviceWorker&&navigator.serviceWorker.register('sw.js')}catch(e){}try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}}
 if(!NATIVE)webSchedule();
-setInterval(()=>{if(view==='day'&&!$('#sheet').classList.contains('open')&&!$('#ob').classList.contains('open'))render()},60000);
+setInterval(()=>{if(view==='day'&&!$('#sheet').classList.contains('open')&&!$('#esheet').classList.contains('open')&&!$('#ob').classList.contains('open'))render()},60000);
 </script>
 </body>
 </html>

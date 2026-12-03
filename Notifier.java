@@ -12,7 +12,7 @@ import android.media.RingtoneManager;
 import android.net.Uri;
 
 final class Notifier {
-    static final String CH_REM = "reminders", CH_ALM = "alarms_v1";
+    static final String CH_REM = "reminders", CH_ALM = "alarms_v1", CH_WISH = "wishes";
     static final int ALARM_ID = 7777;
     private static final int FLAGS = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
 
@@ -35,6 +35,56 @@ final class Notifier {
         a.setBypassDnd(true);
         a.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
         nm.createNotificationChannel(a);
+
+        NotificationChannel w = new NotificationChannel(CH_WISH, "Birthday & anniversary wishes", NotificationManager.IMPORTANCE_HIGH);
+        w.setDescription("Previews, sent confirmations and WhatsApp reminders");
+        nm.createNotificationChannel(w);
+    }
+
+    private static Notification.Builder wb(Context c, String title, String text) {
+        channels(c);
+        return new Notification.Builder(c, CH_WISH).setSmallIcon(R.drawable.ic_stat).setContentTitle(title).setContentText(text)
+                .setStyle(new Notification.BigTextStyle().bigText(text)).setAutoCancel(true).setContentIntent(openApp(c));
+    }
+
+    static void simple(Context c, int id, String title, String text) {
+        c.getSystemService(NotificationManager.class).notify(id, wb(c, title, text).build());
+    }
+
+    static void wishPreview(Context c, String id, String date, String name, String phone, String channel, String msg, String time) {
+        boolean sms = "sms".equals(channel);
+        String title = "Tomorrow " + time + " · " + (sms ? "SMS goes to " : "WhatsApp wish for ") + name;
+        String text = (sms ? "" : "You'll get a 1-tap reminder to send it.\n") + "“" + msg + "”";
+        PendingIntent skip = PendingIntent.getBroadcast(c, Wishes.nid(id, date) + 1,
+                new Intent(c, ActionReceiver.class).setAction(Wishes.SKIP).putExtra("id", id).putExtra("date", date).putExtra("name", name), FLAGS);
+        Notification n = wb(c, title, text)
+                .addAction(new Notification.Action.Builder((Icon) null, "Don't send", skip).build())
+                .addAction(new Notification.Action.Builder((Icon) null, "Edit", openApp(c)).build()).build();
+        c.getSystemService(NotificationManager.class).notify(Wishes.nid(id, date), n);
+    }
+
+    static void wishWhatsApp(Context c, String id, String date, String name, String phone, String msg) {
+        PendingIntent wa = Wishes.whatsApp(c, phone, msg, Wishes.nid(id, date) + 2);
+        Notification n = wb(c, "🎂 Wish " + name + " on WhatsApp", "Tap to open the chat with your message ready:\n“" + msg + "”")
+                .setContentIntent(wa)
+                .addAction(new Notification.Action.Builder((Icon) null, "Send on WhatsApp", wa).build())
+                .addAction(new Notification.Action.Builder((Icon) null, "Send as SMS", Wishes.smsApp(c, phone, msg, Wishes.nid(id, date) + 3)).build())
+                .build();
+        c.getSystemService(NotificationManager.class).notify(Wishes.nid(id, date), n);
+    }
+
+    static void wishSent(Context c, String id, String date, String name, String msg) {
+        simple(c, Wishes.nid(id, date), "✓ Wish sent to " + name, "“" + msg + "”");
+    }
+
+    static void wishFailed(Context c, String id, String date, String name, String phone, String msg, String why) {
+        PendingIntent wa = Wishes.whatsApp(c, phone, msg, Wishes.nid(id, date) + 2);
+        Notification n = wb(c, "⚠ Wish to " + name + " didn't send", why + ". Tap to send it on WhatsApp instead.")
+                .setContentIntent(wa)
+                .addAction(new Notification.Action.Builder((Icon) null, "WhatsApp", wa).build())
+                .addAction(new Notification.Action.Builder((Icon) null, "Open SMS", Wishes.smsApp(c, phone, msg, Wishes.nid(id, date) + 3)).build())
+                .build();
+        c.getSystemService(NotificationManager.class).notify(Wishes.nid(id, date), n);
     }
 
     static PendingIntent openApp(Context c) {
