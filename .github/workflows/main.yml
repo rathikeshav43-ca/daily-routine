@@ -15,16 +15,56 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Find project folder
+      - name: Rebuild project folders from uploaded files
         run: |
-          f=$(find . -name settings.gradle | head -1)
-          if [ -z "$f" ]; then echo "settings.gradle NOT FOUND - files missing from repo"; ls -R | head -50; exit 1; fi
-          echo "Project found at: $(dirname "$f")"
-          echo "DIR=$(dirname "$f")" >> $GITHUB_ENV
+          set -e
+          W="$GITHUB_WORKSPACE"; O="$W/out"; P="$O/app/src/main"; J="$P/java/com/dayroutine/app"
+          rm -rf "$O"
+          mkdir -p "$P/assets" "$J" "$P/res/drawable" "$P/res/mipmap-anydpi-v26" "$P/res/values"
+          get() { f=$(find "$W" -path "$O" -prune -o -path "$W/.git" -prune -o -type f -name "$1" -print | head -1); if [ -z "$f" ]; then echo "MISSING FILE: $1"; exit 1; fi; cp "$f" "$2"; echo "ok  $1"; }
+          get index.html "$P/assets/"
+          get AndroidManifest.xml "$P/"
+          get ic_stat.xml "$P/res/drawable/"
+          get ic_fg.xml "$P/res/drawable/"
+          get ic_launcher.xml "$P/res/mipmap-anydpi-v26/"
+          get colors.xml "$P/res/values/"
+          for c in ActionReceiver AlarmActivity AlertReceiver BootReceiver MainActivity Notifier Scheduler Store; do get "$c.java" "$J/"; done
+          cat > "$O/settings.gradle" <<'EOF'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositories { google(); mavenCentral() } }
+          rootProject.name = "DailyRoutine"
+          include ':app'
+          EOF
+          cat > "$O/build.gradle" <<'EOF'
+          plugins { id 'com.android.application' version '8.5.2' apply false }
+          EOF
+          cat > "$O/gradle.properties" <<'EOF'
+          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+          android.nonTransitiveRClass=true
+          EOF
+          cat > "$O/app/build.gradle" <<'EOF'
+          plugins { id 'com.android.application' }
+          android {
+              namespace 'com.dayroutine.app'
+              compileSdk 34
+              defaultConfig {
+                  applicationId 'com.dayroutine.app'
+                  minSdk 26
+                  targetSdk 34
+                  versionCode 1
+                  versionName '1.0'
+              }
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+          }
+          EOF
+          find "$O" -type f | sort
       - name: Build debug APK
-        working-directory: ${{ env.DIR }}
+        working-directory: out
         run: gradle assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: DailyRoutine-apk
-          path: '**/app/build/outputs/apk/debug/*.apk'
+          path: out/app/build/outputs/apk/debug/*.apk
