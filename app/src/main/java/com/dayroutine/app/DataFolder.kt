@@ -52,7 +52,8 @@ import java.time.format.DateTimeFormatter
 object Vault {
     const val FOLDER = "Daily Routine"
     const val BACKUP = "Daily Routine backup.json"
-    private const val PHOTOS = "Journal photos"
+    private const val PHOTOS = "Journal media"
+    private const val OLD_PHOTOS = "Journal photos"
     private const val SNAPS = "Snapshots"
     private const val KEEP_SNAPS = 14
     private val main = Handler(Looper.getMainLooper())
@@ -77,7 +78,7 @@ object Vault {
     // ------------------------------------------------------------ what goes in the backup
     fun snapshot(c: Context): JSONObject {
         val state = try { JSONObject(Store.state(c) ?: "{}") } catch (e: Exception) { JSONObject() }
-        val journal = try { JSONObject(c.getSharedPreferences("journal", Context.MODE_PRIVATE).getString("entries", "{}") ?: "{}") } catch (e: Exception) { JSONObject() }
+        val journal = try { Journal.exportJson(c) } catch (e: Exception) { JSONObject() }
         return JSONObject().put("app", "daily-routine").put("version", 6)
             .put("routine", JSONObject().put("state", state).put("log", Store.log(c)))
             .put("journal", if (includeJournal(c)) journal else JSONObject.NULL)
@@ -129,7 +130,7 @@ object Vault {
         val files = File(c.filesDir, "journal").listFiles()?.filter { it.isFile && it.name !in done } ?: return 0
         var n = 0
         for (f in files) {
-            val place = sink.writePhoto(PHOTOS, f.name, f.readBytes())
+            val place = sink.writePhoto(PHOTOS, f.name, Journal.mimeOf(f.name), f)
             if (place != null) { done += f.name; n++; p.edit().putString("photoLoc", place).apply() }
         }
         p.edit().putStringSet(key, done).apply()
@@ -141,7 +142,7 @@ object Vault {
         val id: String
         fun write(sub: String, name: String, mime: String, bytes: ByteArray)
         /** Returns a human description of where the photo went, or null on failure. */
-        fun writePhoto(sub: String, name: String, bytes: ByteArray): String?
+        fun writePhoto(sub: String, name: String, mime: String, src: File): String?
         fun prune(sub: String, keep: Int)
     }
 
@@ -156,12 +157,14 @@ object Vault {
             else picked.findFile(FOLDER)?.takeIf { it.isDirectory } ?: picked.createDirectory(FOLDER) ?: throw IllegalStateException("Can't create folder")
         fun dir(sub: String): DocumentFile = if (sub.isEmpty()) root else root.findFile(sub)?.takeIf { it.isDirectory } ?: root.createDirectory(sub)
             ?: throw IllegalStateException("Can't create $sub")
-        override fun write(sub: String, name: String, mime: String, bytes: ByteArray) {
+        fun out(sub: String, name: String, mime: String, fill: (java.io.OutputStream) -> Unit) {
             val d = dir(sub)
             val f = d.findFile(name) ?: d.createFile(mime, name) ?: throw IllegalStateException("Can't create $name")
-            c.contentResolver.openOutputStream(f.uri, "wt")?.use { it.write(bytes) } ?: throw IllegalStateException("Can't write $name")
+            c.contentResolver.openOutputStream(f.uri, "wt")?.use(fill) ?: throw IllegalStateException("Can't write $name")
         }
-        override fun writePhoto(sub: String, name: String, bytes: ByteArray): String? = try { write(sub, name, "image/jpeg", bytes); "${root.name}/$sub" } catch (e: Exception) { null }
+        override fun write(sub: String, name: String, mime: String, bytes: ByteArray) = out(sub, name, mime) { it.write(bytes) }
+        override fun writePhoto(sub: String, name: String, mime: String, src: File): String? =
+            try { out(sub, name, mime) { o -> src.inputStream().use { it.copyTo(o) } }; "${root.name}/$sub" } catch (e: Exception) { null }
         override fun prune(sub: String, keep: Int) {
             dir(sub).listFiles().filter { it.name?.startsWith("backup-") == true }.sortedByDescending { it.name }.drop(keep).forEach { it.delete() }
         }
@@ -176,20 +179,24 @@ object Vault {
             c.contentResolver.query(collection, arrayOf(MediaStore.MediaColumns._ID),
                 "${MediaStore.MediaColumns.RELATIVE_PATH}=? AND ${MediaStore.MediaColumns.DISPLAY_NAME}=?", arrayOf(relPath, name), null)
                 ?.use { if (it.moveToFirst()) ContentUris.withAppendedId(collection, it.getLong(0)) else null }
-        fun put(collection: Uri, relPath: String, name: String, mime: String, bytes: ByteArray) {
+        fun put(collection: Uri, relPath: String, name: String, mime: String, fill: (java.io.OutputStream) -> Unit) {
             val uri = find(collection, relPath, name) ?: c.contentResolver.insert(collection, ContentValues().apply {
                 put(MediaStore.MediaColumns.DISPLAY_NAME, name); put(MediaStore.MediaColumns.MIME_TYPE, mime); put(MediaStore.MediaColumns.RELATIVE_PATH, relPath)
             }) ?: throw IllegalStateException("Can't create $name")
-            c.contentResolver.openOutputStream(uri, "wt")?.use { it.write(bytes) } ?: throw IllegalStateException("Can't write $name")
+            c.contentResolver.openOutputStream(uri, "wt")?.use(fill) ?: throw IllegalStateException("Can't write $name")
         }
-        override fun write(sub: String, name: String, mime: String, bytes: ByteArray) = put(col, rel(sub), name, mime, bytes)
-        override fun writePhoto(sub: String, name: String, bytes: ByteArray): String? = try {
-            put(col, rel(sub), name, "image/jpeg", bytes); "Documents/$FOLDER/$sub"
+        override fun write(sub: String, name: String, mime: String, bytes: ByteArray) = put(col, rel(sub), name, mime) { it.write(bytes) }
+        override fun writePhoto(sub: String, name: String, mime: String, src: File): String? = try {
+            put(col, rel(sub), name, mime) { o -> src.inputStream().use { it.copyTo(o) } }; "Documents/$FOLDER/$sub"
         } catch (e: Exception) {
-            // some phones only accept pictures under Pictures/
+            // some phones only accept pictures under Pictures/, videos under Movies/, audio under Music/
             try {
-                val r = Environment.DIRECTORY_PICTURES + "/" + FOLDER + "/" + sub + "/"
-                put(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, r, name, "image/jpeg", bytes); "Pictures/$FOLDER/$sub"
+                val (dir, coll) = when {
+                    mime.startsWith("video") -> Environment.DIRECTORY_MOVIES to MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+                    mime.startsWith("audio") -> Environment.DIRECTORY_MUSIC to MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
+                    else -> Environment.DIRECTORY_PICTURES to MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+                }
+                put(coll, "$dir/$FOLDER/$sub/", name, mime) { o -> src.inputStream().use { it.copyTo(o) } }; "$dir/$FOLDER/$sub"
             } catch (x: Exception) { null }
         }
         override fun prune(sub: String, keep: Int) {
@@ -210,7 +217,7 @@ object Vault {
         val root = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS), FOLDER)
         fun dir(sub: String) = (if (sub.isEmpty()) root else File(root, sub)).apply { mkdirs() }
         override fun write(sub: String, name: String, mime: String, bytes: ByteArray) = File(dir(sub), name).writeBytes(bytes)
-        override fun writePhoto(sub: String, name: String, bytes: ByteArray): String? = try { write(sub, name, "image/jpeg", bytes); "Documents/$FOLDER/$sub" } catch (e: Exception) { null }
+        override fun writePhoto(sub: String, name: String, mime: String, src: File): String? = try { src.copyTo(File(dir(sub), name), overwrite = true); "Documents/$FOLDER/$sub" } catch (e: Exception) { null }
         override fun prune(sub: String, keep: Int) {
             dir(sub).listFiles()?.filter { it.name.startsWith("backup-") }?.sortedByDescending { it.name }?.drop(keep)?.forEach { it.delete() }
         }
@@ -235,9 +242,9 @@ object Vault {
         r?.optJSONObject("log")?.let { Store.p(c).edit().putString("log", it.toString()).commit() }
         var photos = 0
         b.optJSONObject("journal")?.let { j ->
-            c.getSharedPreferences("journal", Context.MODE_PRIVATE).edit().putString("entries", j.toString()).commit()
+            Journal.importJson(c, j)
             val dest = File(c.filesDir, "journal").apply { mkdirs() }
-            f.dir.findFile(PHOTOS)?.listFiles()?.forEach { pf ->
+            listOfNotNull(f.dir.findFile(PHOTOS), f.dir.findFile(OLD_PHOTOS)).flatMap { it.listFiles().toList() }.forEach { pf ->
                 val n = pf.name ?: return@forEach
                 val out = File(dest, n)
                 if (!out.exists()) try { c.contentResolver.openInputStream(pf.uri)?.use { i -> out.outputStream().use { i.copyTo(it) } }; photos++ } catch (e: Exception) { }
@@ -272,7 +279,7 @@ object Vault {
         Daily Routine backup.json ........ everything: schedules, alarms, events, birthdays, done-vs-planned log,
                                            journal entries (if enabled) and workouts. This is the file to restore from.
         Workout (Rep Ledger format).json .. your workout data in the format the Rep Ledger web app understands.
-        Journal photos/ .................. copies of the photos you added to your journal.
+        Journal media/ ................... copies of the photos, videos, drawings and voice notes in your journal.
         Snapshots/ ....................... one backup per day for the last 14 days, in case you need to go back.
 
         To restore (new phone or after reinstalling):
@@ -332,7 +339,7 @@ fun DataFolderScreen() {
         CardBox {
             listOf("Daily Routine backup.json" to "Schedules, alarms, events, birthdays, done-vs-planned log, journal and workouts",
                 "Workout (Rep Ledger format).json" to "Opens in the Rep Ledger web app too",
-                "Journal photos" to (Vault.photoPlace(ctx).takeIf { it.isNotEmpty() && !it.startsWith("Documents") }?.let { "Saved in $it" } ?: "Copies of your journal photos"),
+                "Journal media" to (Vault.photoPlace(ctx).takeIf { it.isNotEmpty() && !it.startsWith("Documents") }?.let { "Saved in $it" } ?: "Copies of your journal photos, videos, drawings and voice notes"),
                 "Snapshots" to "One backup per day for the last 14 days").forEach { (a, b) ->
                 Column(Modifier.padding(vertical = 5.dp)) {
                     Text(a, color = p.tx, fontSize = 14.sp, fontWeight = FontWeight.SemiBold); Text(b, color = p.mu, fontSize = 12.5.sp)

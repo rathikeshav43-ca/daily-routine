@@ -66,6 +66,7 @@ class MainActivity : FragmentActivity() {
     var activeWeb: WebView? = null
     var fileCallback: ValueCallback<Array<Uri>>? = null
     val launch = mutableStateOf<String?>(null)
+    val share = mutableStateOf<Share?>(null)
     lateinit var fileLauncher: ActivityResultLauncher<String>
     private var stoppedAt = 0L
 
@@ -97,10 +98,23 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun handleIntent(i: Intent?) {
+        if (i != null && (i.action == Intent.ACTION_SEND || i.action == Intent.ACTION_SEND_MULTIPLE)) {
+            val text = listOfNotNull(i.getStringExtra(Intent.EXTRA_SUBJECT), i.getStringExtra(Intent.EXTRA_TEXT)).filter { it.isNotBlank() }.distinct().joinToString("\n\n")
+            val uris = if (i.action == Intent.ACTION_SEND) listOfNotNull(streamOf(i)) else streamsOf(i)
+            if (text.isNotBlank() || uris.isNotEmpty()) { share.value = Share(text, uris); launch.value = "share|||" + System.nanoTime() }
+            i.action = null // so a screen rotation doesn't import it twice
+            return
+        }
         val open = i?.getStringExtra("open") ?: return
         launch.value = open + "|" + (i.getStringExtra("date") ?: "") + "|" + (i.getStringExtra("id") ?: "") + "|" + System.nanoTime()
         i.removeExtra("open")
     }
+
+    @Suppress("DEPRECATION")
+    private fun streamOf(i: Intent): Uri? = if (Build.VERSION.SDK_INT >= 33) i.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java) else i.getParcelableExtra(Intent.EXTRA_STREAM)
+    @Suppress("DEPRECATION")
+    private fun streamsOf(i: Intent): List<Uri> = (if (Build.VERSION.SDK_INT >= 33) i.getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri::class.java)
+        else i.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM)) ?: emptyList()
 
     override fun onStart() {
         super.onStart()
@@ -146,6 +160,9 @@ class MainActivity : FragmentActivity() {
     }
 }
 
+/** Text, links, photos or videos shared into the app from another app; they become a journal entry. */
+data class Share(val text: String, val uris: List<Uri>)
+
 // ---------------------------------------------------------------- navigation state
 enum class Tab(val label: String) { TODAY("Today"), WORKOUT("Workout"), JOURNAL("Journal"), CALENDAR("Calendar"), MORE("More") }
 
@@ -154,7 +171,8 @@ class Nav {
     var more by mutableStateOf<String?>(null)
     var day by mutableStateOf(LocalDate.now())
     var logReq by mutableStateOf<Pair<LocalDate, String>?>(null)
-    var journalDate by mutableStateOf<LocalDate?>(null)
+    var journalDate by mutableStateOf<LocalDate?>(null)   // request: start a new entry for this date
+    var journalEntry by mutableStateOf<String?>(null)     // entry open in the editor
 }
 
 private fun handleLaunch(s: String, nav: Nav) {
@@ -166,7 +184,9 @@ private fun handleLaunch(s: String, nav: Nav) {
             val d = LocalDate.parse(date)
             nav.tab = Tab.TODAY; nav.day = d; nav.logReq = d to id
         }
-        "review" -> { nav.tab = Tab.JOURNAL; nav.journalDate = LocalDate.now() }
+        "review" -> { nav.tab = Tab.JOURNAL; nav.journalEntry = null; nav.journalDate = LocalDate.now() }
+        "jnew" -> { nav.tab = Tab.JOURNAL; nav.journalEntry = null; nav.journalDate = try { LocalDate.parse(date) } catch (e: Exception) { LocalDate.now() } }
+        "share" -> { nav.tab = Tab.JOURNAL; nav.journalEntry = null }
         "tomorrow" -> { nav.tab = Tab.TODAY; nav.day = LocalDate.now().plusDays(1) }
     }
 }
@@ -217,7 +237,7 @@ private fun BottomBar(nav: Nav) {
                 selected = nav.tab == t,
                 onClick = {
                     if (t == Tab.MORE && nav.tab == Tab.MORE) nav.more = null
-                    if (t == Tab.JOURNAL && nav.tab == Tab.JOURNAL) nav.journalDate = null
+                    if (t == Tab.JOURNAL && nav.tab == Tab.JOURNAL) { nav.journalDate = null; nav.journalEntry = null }
                     nav.tab = t
                 },
                 icon = { Icon(icon, contentDescription = t.label) },
@@ -312,7 +332,7 @@ private fun MoreScreen(act: MainActivity, nav: Nav, dark: Boolean) {
                 MoreRow("📁", "Data folder", "Automatic backup to Documents/Daily Routine, restore") { nav.more = "data" }
                 MoreRow("⚙️", "Settings", "Alarm reliability, alerts, theme") { nav.more = "settings" }
             }
-            Text("Daily Routine 7.0", color = p.mu, fontSize = 12.sp, modifier = Modifier.padding(14.dp))
+            Text("Daily Routine 8.0", color = p.mu, fontSize = 12.sp, modifier = Modifier.padding(14.dp))
         }
     }
 }
