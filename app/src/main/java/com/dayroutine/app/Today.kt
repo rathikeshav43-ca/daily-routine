@@ -129,13 +129,13 @@ fun TodayScreen(act: MainActivity, nav: Nav) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 100.dp)) {
             item {
                 Column(Modifier.padding(start = 4.dp, top = 12.dp, bottom = 8.dp)) {
-                    Text(greet(), color = p.mu, fontSize = 13.sp)
+                    Text(greet() + Mods.name.takeIf { it.isNotBlank() }?.let { ", ${it.substringBefore(' ')}" }.orEmpty(), color = p.mu, fontSize = 13.sp)
                     Text("${now.dowLong()}, ${now.dayOfMonth} ${now.mon()}", color = p.tx, fontSize = 23.sp, fontWeight = FontWeight.Bold)
                 }
             }
             item { Hero(n) }
             item { Banners(act, nav) }
-            item { TodayEvents(act, nav) }
+            if (Mods.on("calendar")) item { TodayEvents(act, nav) }
             item { DayStrip(nav) }
             item { DayHead(sel, info, isToday) }
             item { Overview(acts, sel, if (isToday) n.nm else null, nav) }
@@ -413,7 +413,7 @@ private fun BlockRow(a: Act, sel: LocalDate, n: NowInfo, isToday: Boolean, nav: 
                         modifier = Modifier.padding(top = 7.dp).clip(RoundedCornerShape(9.dp)).background(c.color).padding(horizontal = 9.dp, vertical = 3.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         LogChip(a, sel, onLog)
-                        if (a.cat == "health" && !sel.isAfter(LocalDate.now())) Chip("💪 Workout ›", p.ac) { nav.tab = Tab.WORKOUT }
+                        if (a.cat == "health" && Mods.on("workout") && !sel.isAfter(LocalDate.now())) Chip("💪 Workout ›", p.ac) { nav.tab = Tab.WORKOUT }
                     }
                 }
                 if (a.alert != "off") Text((if (a.alert == "alarm") "⏰ " else "🔔 ") + (if (a.lead > 0) "${a.lead}m before" else if (a.alert == "alarm") "Alarm" else "Reminder"),

@@ -48,6 +48,13 @@ final class Scheduler {
         return a < 0 || b < 0 ? 0 : ((b - a) % 1440 + 1440) % 1440;
     }
 
+    /** Feature switches chosen at setup (More › Profile & features). Missing = on. */
+    static boolean mod(JSONObject st, String k) {
+        JSONObject s = st == null ? null : st.optJSONObject("settings");
+        JSONObject m = s == null ? null : s.optJSONObject("modules");
+        return m == null || m.optBoolean(k, true);
+    }
+
     private static JSONObject stateObj(Context c) {
         try { String raw = Store.state(c); return raw == null ? null : new JSONObject(raw); } catch (JSONException e) { return null; }
     }
@@ -59,6 +66,7 @@ final class Scheduler {
         if (st == null) return out;
         JSONObject cfg = st.optJSONObject("settings");
         if (cfg != null && cfg.optBoolean("paused", false)) return out;
+        if (!mod(st, "routine")) return out;
         JSONObject log = Store.log(c);
         ZoneId z = ZoneId.systemDefault();
         LocalDate today = LocalDate.now(z);
@@ -172,7 +180,7 @@ final class Scheduler {
         String raw = Store.state(c);
         if (raw == null) return out;
         JSONArray evs;
-        try { evs = new JSONObject(raw).optJSONArray("events"); } catch (JSONException e) { return out; }
+        try { JSONObject so = new JSONObject(raw); if (!mod(so, "calendar")) return out; evs = so.optJSONArray("events"); } catch (JSONException e) { return out; }
         if (evs == null) return out;
         ZoneId z = ZoneId.systemDefault();
         LocalDate today = LocalDate.now(z);
@@ -251,7 +259,7 @@ final class Scheduler {
         LocalDate today = LocalDate.now(z);
         long now = System.currentTimeMillis();
         TreeMap<Long, Alert> byTime = new TreeMap<>();
-        for (int i = 0; i <= DAYS; i++) {
+        for (int i = 0; i <= DAYS && mod(st, "routine"); i++) {
             LocalDate d = today.plusDays(i);
             JSONArray arr = itemsFor(st, d);
             for (int j = 0; j < arr.length(); j++) {
@@ -278,7 +286,7 @@ final class Scheduler {
                 }
             }
         }
-        JSONArray evs = st.optJSONArray("events");
+        JSONArray evs = mod(st, "calendar") ? st.optJSONArray("events") : null;
         if (evs != null) {
             for (int j = 0; j < evs.length(); j++) {
                 JSONObject e = evs.optJSONObject(j);
@@ -411,7 +419,7 @@ final class Scheduler {
         JSONObject stc = stateObj(c);
         JSONObject cfg2 = stc == null ? null : stc.optJSONObject("settings");
         String rt = cfg2 == null ? "22:30" : cfg2.optString("reviewAt", "22:30");
-        if (mins(rt) >= 0 && (cfg2 == null || !cfg2.optBoolean("paused", false))) {
+        if (mins(rt) >= 0 && mod(stc, "routine") && (cfg2 == null || !cfg2.optBoolean("paused", false))) {
             LocalTime t = LocalTime.parse(rt);
             LocalDateTime when = LocalDate.now().atTime(t);
             if (when.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli() <= System.currentTimeMillis() + 1000) when = when.plusDays(1);

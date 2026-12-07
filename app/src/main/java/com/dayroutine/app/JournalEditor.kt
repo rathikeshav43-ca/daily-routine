@@ -432,9 +432,9 @@ fun openFile(c: android.content.Context, name: String) {
 fun DaySummary(d: LocalDate, nav: Nav) {
     val p = LocalPal.current
     val v = Repo.version.intValue
-    val rows = remember(v, d) { Track.rows(d) }
-    val events = remember(v, d) { Repo.events().objs().filter { Scheduler.occurs(it, d) } }
-    val workouts = remember(v, d) { try { W.entries().filter { it.str("date") == d.k() } } catch (e: Exception) { emptyList() } }
+    val rows = remember(v, d) { if (Mods.on("routine")) Track.rows(d) else emptyList() }
+    val events = remember(v, d) { if (Mods.on("calendar")) Repo.events().objs().filter { Scheduler.occurs(it, d) } else emptyList() }
+    val workouts = remember(v, d) { if (!Mods.on("workout")) emptyList() else try { W.entries().filter { it.str("date") == d.k() } } catch (e: Exception) { emptyList() } }
     if (rows.isEmpty() && events.isEmpty() && workouts.isEmpty()) return
     val st = Track.stats(rows)
     CardBox {

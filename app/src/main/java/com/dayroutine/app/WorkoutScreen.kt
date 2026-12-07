@@ -52,6 +52,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -102,6 +103,13 @@ fun WorkoutScreen(act: MainActivity, nav: Nav) {
     if (!W.migrated) { MigrateFromWeb(); return }
     val prof = remember(v) { W.active() }
     if (prof == null) { ProfileForm(null, onboarding = true) { }; return }
+    val req = nav.workoutLog
+    LaunchedEffect(req) {
+        if (req != null) {
+            val x = if (req.isEmpty() || !WL.complete(prof)) null else WL.generateWeek(prof, W.plan())[weekdayIdx(LocalDate.now())]?.exercises?.firstOrNull { it.ex.name == req }
+            ui.log = Triple(req.ifEmpty { null }, x?.sets ?: 3, x?.reps ?: ""); nav.workoutLog = null
+        }
+    }
 
     androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {

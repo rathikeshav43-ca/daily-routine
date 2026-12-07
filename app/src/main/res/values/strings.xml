@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="w_routine_desc">What you\'re doing now, what\'s next, and a one-tap Done</string>
+    <string name="w_journal_desc">Your writing streak, quick mood and a Write button</string>
+    <string name="w_gym_desc">Today\'s workout, what\'s next and a Log set button</string>
+</resources>

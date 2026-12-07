@@ -89,7 +89,10 @@ fun JournalScreen(act: MainActivity, nav: Nav) {
     // a request for a new entry (reminder notification, "write today's journal")
     val req = nav.journalDate
     LaunchedEffect(req) {
-        if (req != null) { val e = Journal.newEntry(req); Journal.save(e); nav.journalDate = null; nav.journalEntry = e.str("id") }
+        if (req != null) {
+            val e = Journal.newEntry(req); nav.journalMood?.let { e.put("mood", it) }; nav.journalMood = null
+            Journal.save(e); nav.journalDate = null; nav.journalEntry = e.str("id")
+        }
     }
     // something shared into the app from another app
     val share = act.share.value
@@ -344,8 +347,8 @@ private fun MomentsCard(d: LocalDate, onPick: (String, String, List<Uri>) -> Uni
     var photos by remember { mutableStateOf<List<Uri>>(emptyList()) }
     val perm = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { permTick++ }
     LaunchedEffect(permTick) { photos = withContext(Dispatchers.IO) { Moments.photosOn(ctx, d) } }
-    val events = remember(v) { Repo.events().objs().filter { Scheduler.occurs(it, d) } }
-    val workouts = remember(v) { try { W.entries().filter { it.str("date") == d.k() } } catch (e: Exception) { emptyList() } }
+    val events = remember(v) { if (!Mods.on("calendar")) emptyList() else Repo.events().objs().filter { Scheduler.occurs(it, d) } }
+    val workouts = remember(v) { if (!Mods.on("workout")) emptyList() else try { W.entries().filter { it.str("date") == d.k() } } catch (e: Exception) { emptyList() } }
     val hasPerm = remember(permTick) { Moments.hasPerm(ctx) }
     if (events.isEmpty() && workouts.isEmpty() && photos.isEmpty() && hasPerm) return
     SectionLabel("Moments to write about")

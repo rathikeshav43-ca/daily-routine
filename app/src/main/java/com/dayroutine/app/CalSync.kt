@@ -52,7 +52,7 @@ object CalSync {
     fun lastCount(c: Context) = prefs(c).getInt("n", 0)
     fun hasPerm(c: Context) = c.checkSelfPermission(Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED
     private fun settings(st: JSONObject) = st.optJSONObject("settings") ?: JSONObject().also { st.put("settings", it) }
-    fun enabled(st: JSONObject) = settings(st).optBoolean("phoneSync", true)
+    fun enabled(st: JSONObject) = settings(st).optBoolean("phoneSync", true) && Scheduler.mod(st, "calendar")
     fun offSet(st: JSONObject): Set<String> = (settings(st).optJSONArray("phoneCalsOff") ?: JSONArray()).let { a -> (0 until a.length()).map { a.optString(it) }.toSet() }
 
     // ------------------------------------------------------------ reading the phone

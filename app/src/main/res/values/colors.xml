@@ -1,2 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources><color name="ic_bg">#FF3B4FA8</color></resources>
+<resources>
+    <color name="ic_bg">#FF3B4FA8</color>
+    <color name="w_bg">#FFFFFFFF</color>
+    <color name="w_tx">#FF141826</color>
+    <color name="w_mu">#FF6B7385</color>
+    <color name="w_ac">#FF4F6BFF</color>
+    <color name="w_line">#FFE3E6EE</color>
+    <color name="w_btn_tx">#FFFFFFFF</color>
+    <color name="w_chip">#FFEEF0F6</color>
+</resources>

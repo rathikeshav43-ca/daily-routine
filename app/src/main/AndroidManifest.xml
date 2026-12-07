@@ -66,6 +66,19 @@
             android:showWhenLocked="true"
             android:turnScreenOn="true" />
 
+        <receiver android:name=".RoutineWidget" android:exported="false" android:label="Routine">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_routine_info" />
+        </receiver>
+        <receiver android:name=".JournalWidget" android:exported="false" android:label="Journal">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_journal_info" />
+        </receiver>
+        <receiver android:name=".GymWidget" android:exported="false" android:label="Workout">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_gym_info" />
+        </receiver>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.files"

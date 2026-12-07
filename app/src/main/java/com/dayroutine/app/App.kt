@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -80,8 +81,9 @@ class MainActivity : FragmentActivity() {
         Notifier.channels(this)
         Repo.load(this)
         W.load(this)
+        Mods.migrate(this)
         handleIntent(intent)
-        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        if (Mods.setupDone() && Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
             && !Store.p(this).contains("notifAskedNative")) {
             Store.p(this).edit().putBoolean("notifAskedNative", true).apply()
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
@@ -173,6 +175,14 @@ class Nav {
     var logReq by mutableStateOf<Pair<LocalDate, String>?>(null)
     var journalDate by mutableStateOf<LocalDate?>(null)   // request: start a new entry for this date
     var journalEntry by mutableStateOf<String?>(null)     // entry open in the editor
+    var journalMood by mutableStateOf<Int?>(null)         // mood picked on the journal widget
+    var workoutLog by mutableStateOf<String?>(null)       // "Log set" from the workout widget ("" = pick exercise)
+}
+
+/** A tab is shown only if its feature is switched on. */
+fun tabOn(t: Tab) = when (t) {
+    Tab.TODAY -> Mods.on("routine"); Tab.WORKOUT -> Mods.on("workout"); Tab.JOURNAL -> Mods.on("journal")
+    Tab.CALENDAR -> Mods.on("calendar"); Tab.MORE -> true
 }
 
 private fun handleLaunch(s: String, nav: Nav) {
@@ -185,7 +195,16 @@ private fun handleLaunch(s: String, nav: Nav) {
             nav.tab = Tab.TODAY; nav.day = d; nav.logReq = d to id
         }
         "review" -> { nav.tab = Tab.JOURNAL; nav.journalEntry = null; nav.journalDate = LocalDate.now() }
-        "jnew" -> { nav.tab = Tab.JOURNAL; nav.journalEntry = null; nav.journalDate = try { LocalDate.parse(date) } catch (e: Exception) { LocalDate.now() } }
+        "jnew" -> {
+            nav.tab = Tab.JOURNAL; nav.journalEntry = null
+            nav.journalMood = id.removePrefix("mood:").toIntOrNull()?.takeIf { id.startsWith("mood:") }
+            nav.journalDate = try { LocalDate.parse(date) } catch (e: Exception) { LocalDate.now() }
+        }
+        "today" -> nav.tab = Tab.TODAY
+        "journal" -> { nav.tab = Tab.JOURNAL; nav.journalEntry = null }
+        "workout" -> nav.tab = Tab.WORKOUT
+        "wlog" -> { nav.tab = Tab.WORKOUT; nav.workoutLog = id }
+        "more" -> { nav.tab = Tab.MORE; nav.more = "profile" }
         "share" -> { nav.tab = Tab.JOURNAL; nav.journalEntry = null }
         "tomorrow" -> { nav.tab = Tab.TODAY; nav.day = LocalDate.now().plusDays(1) }
     }
@@ -206,13 +225,16 @@ fun AppRoot(act: MainActivity) {
     }
     val launch = act.launch.value
     LaunchedEffect(launch) { if (launch != null) { handleLaunch(launch, nav); act.launch.value = null } }
-    BackHandler(enabled = nav.tab != Tab.TODAY) { nav.tab = Tab.TODAY }
+    val tabs = Tab.values().filter { tabOn(it) }
+    val cur = if (nav.tab in tabs) nav.tab else tabs.first()
+    BackHandler(enabled = cur != tabs.first()) { nav.tab = tabs.first() }
 
     AppTheme(dark) {
         val p = LocalPal.current
-        Scaffold(containerColor = p.bg, bottomBar = { BottomBar(nav) }) { pad ->
+        if (!Mods.setupDone()) { SetupFlow { nav.tab = Tab.values().first { tabOn(it) }; nav.more = null }; return@AppTheme }
+        Scaffold(containerColor = p.bg, bottomBar = { BottomBar(nav, tabs, cur) }) { pad ->
             Box(Modifier.padding(pad).fillMaxSize().background(p.bg)) {
-                when (nav.tab) {
+                when (cur) {
                     Tab.TODAY -> TodayScreen(act, nav)
                     Tab.WORKOUT -> WorkoutScreen(act, nav)
                     Tab.JOURNAL -> JournalScreen(act, nav)
@@ -225,19 +247,19 @@ fun AppRoot(act: MainActivity) {
 }
 
 @Composable
-private fun BottomBar(nav: Nav) {
+private fun BottomBar(nav: Nav, tabs: List<Tab>, cur: Tab) {
     val p = LocalPal.current
     NavigationBar(containerColor = p.sf, tonalElevation = 0.dp) {
-        Tab.values().forEach { t ->
+        tabs.forEach { t ->
             val icon: ImageVector = when (t) {
                 Tab.TODAY -> Ico.today; Tab.WORKOUT -> Ico.workout; Tab.JOURNAL -> Ico.journal
                 Tab.CALENDAR -> Ico.calendar; Tab.MORE -> Ico.more
             }
             NavigationBarItem(
-                selected = nav.tab == t,
+                selected = cur == t,
                 onClick = {
-                    if (t == Tab.MORE && nav.tab == Tab.MORE) nav.more = null
-                    if (t == Tab.JOURNAL && nav.tab == Tab.JOURNAL) { nav.journalDate = null; nav.journalEntry = null }
+                    if (t == Tab.MORE && cur == Tab.MORE) nav.more = null
+                    if (t == Tab.JOURNAL && cur == Tab.JOURNAL) { nav.journalDate = null; nav.journalEntry = null }
                     nav.tab = t
                 },
                 icon = { Icon(icon, contentDescription = t.label) },
@@ -317,8 +339,9 @@ private fun MoreScreen(act: MainActivity, nav: Nav, dark: Boolean) {
     val sub = nav.more
     if (sub != null) {
         Column(Modifier.fillMaxSize()) {
-            TopBar(when (sub) { "rep" -> "Insights"; "sched" -> "Plan"; "data" -> "Data folder"; else -> "Settings" }, onBack = { nav.more = null })
+            TopBar(when (sub) { "rep" -> "Insights"; "sched" -> "Plan"; "data" -> "Data folder"; "profile" -> "Profile & features"; else -> "Settings" }, onBack = { nav.more = null })
             if (sub == "data") { BackHandler { nav.more = null }; DataFolderScreen() }
+            else if (sub == "profile") { BackHandler { nav.more = null }; ProfileFeatures { nav.more = null } }
             else key(sub, dark) {
                 WebSection(act, "file:///android_asset/index.html?embed=$sub", dark) { nav.more = null }
             }
@@ -327,12 +350,27 @@ private fun MoreScreen(act: MainActivity, nav: Nav, dark: Boolean) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp)) {
             Text("More", color = p.tx, fontSize = 26.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 4.dp, top = 18.dp, bottom = 6.dp))
             CardBox(pad = 4) {
-                MoreRow("📊", "Insights", "Done vs planned: daily, weekly and monthly reports") { nav.more = "rep" }
-                MoreRow("🗓️", "Plan", "Weekday & weekend templates, custom schedules") { nav.more = "sched" }
+                Row(Modifier.fillMaxWidth().clickable { nav.more = "profile" }.padding(horizontal = 10.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Avatar(Mods.name.ifBlank { "?" }, 40)
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(Mods.name.ifBlank { "Your profile" }, color = p.tx, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        Text("Features: " + FEATURES.filter { Mods.on(it.key) }.joinToString(" · ") { it.emoji + " " + it.name.substringBefore(" &") }, color = p.mu, fontSize = 12.5.sp)
+                    }
+                    Icon(Ico.chev, null, tint = p.mu)
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            CardBox(pad = 4) {
+                if (Mods.on("routine")) {
+                    MoreRow("📊", "Insights", "Done vs planned: daily, weekly and monthly reports") { nav.more = "rep" }
+                    MoreRow("🗓️", "Plan", "Weekday & weekend templates, custom schedules") { nav.more = "sched" }
+                }
+                MoreRow("🧩", "Profile & features", "Add or remove Routine, Calendar, Workout, Journal") { nav.more = "profile" }
                 MoreRow("📁", "Data folder", "Automatic backup to Documents/Daily Routine, restore") { nav.more = "data" }
                 MoreRow("⚙️", "Settings", "Alarm reliability, alerts, theme") { nav.more = "settings" }
             }
-            Text("Daily Routine 8.0", color = p.mu, fontSize = 12.sp, modifier = Modifier.padding(14.dp))
+            Text("Daily Routine 9.0", color = p.mu, fontSize = 12.sp, modifier = Modifier.padding(14.dp))
         }
     }
 }

@@ -128,6 +128,8 @@ object Repo {
 
     /** Reload only if another part of the app (web screen, notification action) changed the data. */
     fun refresh() { if (Store.state(app) != lastJson) load(app) else version.intValue++ }
+    /** For widgets and receivers, which can run when the app itself isn't open. */
+    fun ready(c: Context) { if (!this::app.isInitialized) load(c) }
 
     fun save(reschedule: Boolean = true): String {
         val j = st.toString()
@@ -135,6 +137,7 @@ object Repo {
         lastJson = j
         val r = if (reschedule) Scheduler.reschedule(app) else ""
         version.intValue++
+        Widgets.refresh(app)
         return r
     }
 
@@ -239,6 +242,7 @@ object Track {
         Repo.app.getSystemService(NotificationManager::class.java)?.cancel(Notifier.checkId(d.k(), id))
         Scheduler.reschedule(Repo.app)
         Repo.version.intValue++
+        Widgets.refresh(Repo.app)
     }
 
     fun entryFor(a: Act, status: String, mins: Int, s: String?, e: String?): JSONObject {

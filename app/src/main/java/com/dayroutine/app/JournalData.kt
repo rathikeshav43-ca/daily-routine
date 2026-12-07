@@ -52,7 +52,7 @@ object Journal {
         cache = o
         return o
     }
-    private fun write() { p().edit().putString("entries2", store().toString()).apply(); Repo.version.intValue++ }
+    private fun write() { p().edit().putString("entries2", store().toString()).apply(); Repo.version.intValue++; Widgets.refresh(Repo.app) }
 
     fun all(): List<JSONObject> = store().let { o -> o.keys().asSequence().mapNotNull { o.optJSONObject(it) }.toList() }
         .sortedWith(compareByDescending<JSONObject> { it.str("date") }.thenByDescending { it.str("time") })

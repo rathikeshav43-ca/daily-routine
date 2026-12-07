@@ -227,7 +227,8 @@ object JournalReminders {
     fun schedule(c: Context) {
         try {
             val am = c.getSystemService(AlarmManager::class.java) ?: return
-            val rems = Journal.reminders(c)
+            val st = try { JSONObject(Store.state(c) ?: "{}") } catch (e: Exception) { JSONObject() }
+            val rems = if (Scheduler.mod(st, "journal")) Journal.reminders(c) else emptyList()
             val pr = c.getSharedPreferences("journal", Context.MODE_PRIVATE)
             val old = pr.getInt("remCount", 0)
             for (i in 0 until maxOf(old, rems.size)) am.cancel(pi(c, i, null))

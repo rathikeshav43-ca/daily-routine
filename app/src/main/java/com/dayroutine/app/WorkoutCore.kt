@@ -118,7 +118,8 @@ object W {
         version.intValue++
     }
 
-    fun persist() { file.writeText(docs.toString()); version.intValue++ }
+    fun persist() { file.writeText(docs.toString()); version.intValue++; Widgets.refresh(Repo.app) }
+    fun ready(c: Context) { if (!this::file.isInitialized) load(c) }
     var migrated: Boolean
         get() = prefs.getBoolean("migrated", false)
         set(v) { prefs.edit().putBoolean("migrated", v).apply() }
