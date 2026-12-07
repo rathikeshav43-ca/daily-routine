@@ -279,6 +279,7 @@ fun WebSection(act: MainActivity, url: String, dark: Boolean, onExit: () -> Unit
             val w = web
             if (act.activeWeb === w) act.activeWeb = null
             w?.destroy()
+            Repo.refresh() // pick up anything the web screen saved, so native edits never overwrite it
         }
     }
     BackHandler {

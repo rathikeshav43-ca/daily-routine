@@ -93,10 +93,10 @@ final class Notifier {
         channels(c);
         int n = Scheduler.unloggedToday(c);
         String title = n > 0 ? "📝 " + n + " block" + (n > 1 ? "s" : "") + " to log today" : "📝 Plan tomorrow";
-        String text = n > 0 ? "Log what you actually did, then check tomorrow's plan." : "All logged. Take a minute to check tomorrow's plan.";
+        String text = n > 0 ? "Log what you actually did, then write today's journal." : "All logged. Write today's journal and glance at tomorrow.";
         Notification nt = new Notification.Builder(c, CH_LOG).setSmallIcon(R.drawable.ic_stat).setContentTitle(title).setContentText(text)
                 .setAutoCancel(true).setContentIntent(openWith(c, 70001, "review", "", ""))
-                .addAction(new Notification.Action.Builder((Icon) null, "Log today", openWith(c, 70001, "review", "", "")).build())
+                .addAction(new Notification.Action.Builder((Icon) null, "Open journal", openWith(c, 70001, "review", "", "")).build())
                 .addAction(new Notification.Action.Builder((Icon) null, "Plan tomorrow", openWith(c, 70002, "tomorrow", "", "")).build())
                 .build();
         c.getSystemService(NotificationManager.class).notify(70000, nt);
