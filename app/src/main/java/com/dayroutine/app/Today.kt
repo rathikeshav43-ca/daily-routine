@@ -242,12 +242,12 @@ private fun TodayEvents(act: MainActivity, nav: Nav) {
     if (today.isEmpty() && tmr.isEmpty() && phone.isEmpty()) return
     SectionLabel("Today's events")
     CardBox(pad = 4) {
-        today.forEach { EventRow(act, it, d, null) { nav.tab = Tab.MORE; nav.more = "cal" } }
+        today.forEach { EventRow(act, it, d, null) { nav.tab = Tab.CALENDAR } }
         phone.forEach { pe ->
             val t = if (pe.allDay) "All day" else "${hhmmOf(pe.begin)}–${hhmmOf(pe.end)}"
             ERow("📅", Color(0xFF64748B), pe.title, "$t${if (pe.cal.isNotEmpty()) " · " + pe.cal else ""}", null) {}
         }
-        tmr.forEach { EventRow(act, it, d.plusDays(1), "Tomorrow") { nav.tab = Tab.MORE; nav.more = "cal" } }
+        tmr.forEach { EventRow(act, it, d.plusDays(1), "Tomorrow") { nav.tab = Tab.CALENDAR } }
     }
 }
 
@@ -372,7 +372,7 @@ private fun Overview(acts: List<Act>, sel: LocalDate, nm: Int?, nav: Nav) {
                 Text("📊 ${if (sel == LocalDate.now()) "So far" else "Logged"}: ", color = p.tx, fontSize = 12.5.sp)
                 Text(if (st.planned > 0) "${st.pct}%" else "–", color = pctCol(st.pct, p), fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
                 Text(" · ${hm(st.actual)} of ${hm(st.planned)}" + (if (st.none > 0) " · ${st.none} to log" else ""), color = p.tx, fontSize = 12.5.sp, modifier = Modifier.weight(1f))
-                Text("Report ›", color = p.ac, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { nav.tab = Tab.INSIGHTS })
+                Text("Report ›", color = p.ac, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { nav.tab = Tab.MORE; nav.more = "rep" })
             }
         }
     }

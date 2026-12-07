@@ -78,6 +78,7 @@ class MainActivity : FragmentActivity() {
         enableEdgeToEdge()
         Notifier.channels(this)
         Repo.load(this)
+        W.load(this)
         handleIntent(intent)
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
             && !Store.p(this).contains("notifAskedNative")) {
@@ -86,6 +87,7 @@ class MainActivity : FragmentActivity() {
         }
         setContent { AppRoot(this) }
         Scheduler.reschedule(this)
+        Vault.backupAsync(this) // creates Documents/Daily Routine on first run
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -108,6 +110,7 @@ class MainActivity : FragmentActivity() {
     override fun onStop() {
         super.onStop()
         stoppedAt = SystemClock.elapsedRealtime()
+        Vault.backupAsync(this) // mirror any changes into the data folder
     }
 
     override fun onResume() {
@@ -119,6 +122,7 @@ class MainActivity : FragmentActivity() {
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         Repo.version.intValue++
+        if (requestCode == 9) Vault.backupAsync(this, true)
         activeWeb?.evaluateJavascript("window.onNativeResume&&onNativeResume()", null)
     }
 
@@ -142,7 +146,7 @@ class MainActivity : FragmentActivity() {
 }
 
 // ---------------------------------------------------------------- navigation state
-enum class Tab(val label: String) { TODAY("Today"), WORKOUT("Workout"), JOURNAL("Journal"), INSIGHTS("Insights"), MORE("More") }
+enum class Tab(val label: String) { TODAY("Today"), WORKOUT("Workout"), JOURNAL("Journal"), CALENDAR("Calendar"), MORE("More") }
 
 class Nav {
     var tab by mutableStateOf(Tab.TODAY)
@@ -189,12 +193,9 @@ fun AppRoot(act: MainActivity) {
             Box(Modifier.padding(pad).fillMaxSize().background(p.bg)) {
                 when (nav.tab) {
                     Tab.TODAY -> TodayScreen(act, nav)
-                    Tab.WORKOUT -> {
-                        val url = "file:///android_asset/workout.html?theme=" + (if (dark) "dark" else "light")
-                        key(url) { WebSection(act, url, dark) { nav.tab = Tab.TODAY } }
-                    }
+                    Tab.WORKOUT -> WorkoutScreen(act, nav)
                     Tab.JOURNAL -> JournalScreen(act, nav)
-                    Tab.INSIGHTS -> key(dark) { WebSection(act, "file:///android_asset/index.html?embed=rep", dark) { nav.tab = Tab.TODAY } }
+                    Tab.CALENDAR -> key(dark) { WebSection(act, "file:///android_asset/index.html?embed=cal", dark) { nav.tab = Tab.TODAY } }
                     Tab.MORE -> MoreScreen(act, nav, dark)
                 }
             }
@@ -209,7 +210,7 @@ private fun BottomBar(nav: Nav) {
         Tab.values().forEach { t ->
             val icon: ImageVector = when (t) {
                 Tab.TODAY -> Ico.today; Tab.WORKOUT -> Ico.workout; Tab.JOURNAL -> Ico.journal
-                Tab.INSIGHTS -> Ico.insights; Tab.MORE -> Ico.more
+                Tab.CALENDAR -> Ico.calendar; Tab.MORE -> Ico.more
             }
             NavigationBarItem(
                 selected = nav.tab == t,
@@ -295,8 +296,9 @@ private fun MoreScreen(act: MainActivity, nav: Nav, dark: Boolean) {
     val sub = nav.more
     if (sub != null) {
         Column(Modifier.fillMaxSize()) {
-            TopBar(when (sub) { "cal" -> "Calendar & birthdays"; "sched" -> "Plan"; else -> "Settings" }, onBack = { nav.more = null })
-            key(sub, dark) {
+            TopBar(when (sub) { "rep" -> "Insights"; "sched" -> "Plan"; "data" -> "Data folder"; else -> "Settings" }, onBack = { nav.more = null })
+            if (sub == "data") { BackHandler { nav.more = null }; DataFolderScreen() }
+            else key(sub, dark) {
                 WebSection(act, "file:///android_asset/index.html?embed=$sub", dark) { nav.more = null }
             }
         }
@@ -304,11 +306,12 @@ private fun MoreScreen(act: MainActivity, nav: Nav, dark: Boolean) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp)) {
             Text("More", color = p.tx, fontSize = 26.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 4.dp, top = 18.dp, bottom = 6.dp))
             CardBox(pad = 4) {
-                MoreRow("🎂", "Calendar & birthdays", "Events, contact birthdays, automatic wishes") { nav.more = "cal" }
+                MoreRow("📊", "Insights", "Done vs planned: daily, weekly and monthly reports") { nav.more = "rep" }
                 MoreRow("🗓️", "Plan", "Weekday & weekend templates, custom schedules") { nav.more = "sched" }
-                MoreRow("⚙️", "Settings", "Alarm reliability, alerts, theme, backup") { nav.more = "settings" }
+                MoreRow("📁", "Data folder", "Automatic backup to Documents/Daily Routine, restore") { nav.more = "data" }
+                MoreRow("⚙️", "Settings", "Alarm reliability, alerts, theme") { nav.more = "settings" }
             }
-            Text("Daily Routine 5.0", color = p.mu, fontSize = 12.sp, modifier = Modifier.padding(14.dp))
+            Text("Daily Routine 6.0", color = p.mu, fontSize = 12.sp, modifier = Modifier.padding(14.dp))
         }
     }
 }
