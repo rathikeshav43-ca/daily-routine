@@ -116,6 +116,7 @@ class MainActivity : FragmentActivity() {
     override fun onResume() {
         super.onResume()
         Repo.refresh()
+        CalSync.syncAsync(this) // copies new/changed phone-calendar events (at most every 15 min)
         activeWeb?.evaluateJavascript("window.onNativeResume&&onNativeResume()", null)
     }
 
@@ -195,7 +196,7 @@ fun AppRoot(act: MainActivity) {
                     Tab.TODAY -> TodayScreen(act, nav)
                     Tab.WORKOUT -> WorkoutScreen(act, nav)
                     Tab.JOURNAL -> JournalScreen(act, nav)
-                    Tab.CALENDAR -> key(dark) { WebSection(act, "file:///android_asset/index.html?embed=cal", dark) { nav.tab = Tab.TODAY } }
+                    Tab.CALENDAR -> CalendarScreen(act, nav)
                     Tab.MORE -> MoreScreen(act, nav, dark)
                 }
             }
@@ -311,7 +312,7 @@ private fun MoreScreen(act: MainActivity, nav: Nav, dark: Boolean) {
                 MoreRow("📁", "Data folder", "Automatic backup to Documents/Daily Routine, restore") { nav.more = "data" }
                 MoreRow("⚙️", "Settings", "Alarm reliability, alerts, theme") { nav.more = "settings" }
             }
-            Text("Daily Routine 6.0", color = p.mu, fontSize = 12.sp, modifier = Modifier.padding(14.dp))
+            Text("Daily Routine 7.0", color = p.mu, fontSize = 12.sp, modifier = Modifier.padding(14.dp))
         }
     }
 }

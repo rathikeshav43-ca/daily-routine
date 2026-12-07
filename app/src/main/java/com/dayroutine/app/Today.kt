@@ -257,6 +257,7 @@ fun hhmmOf(ms: Long): String { val t = java.time.Instant.ofEpochMilli(ms).atZone
 private fun EventRow(act: MainActivity, e: JSONObject, d: LocalDate, tag: String?, onClick: () -> Unit) {
     val t = etype(e.str("type"))
     var sub = e.str("time").ifEmpty { "All day" }
+    e.str("end").takeIf { Regex("^\\d{2}:\\d{2}$").matches(it) && sub != "All day" }?.let { sub += "–$it" }
     if (e.str("repeat") == "yearly" && !e.optBoolean("noYear")) {
         val age = try { d.year - LocalDate.parse(e.str("date")).year } catch (x: Exception) { 0 }
         if (age > 0) sub += if (e.str("type") == "birthday") " · turns $age" else " · ${age} years"

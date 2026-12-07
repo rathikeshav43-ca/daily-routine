@@ -467,7 +467,7 @@ const pad2=n=>String(n).padStart(2,'0');
 const daysIn=(y,m)=>new Date(y,m+1,0).getDate();
 function yearlyKey(date,y){const[,m,d]=date.split('-').map(Number);return `${y}-${pad2(m)}-${pad2(Math.min(d,daysIn(y,m-1)))}`}
 function evOccurs(e,d){
-  if(!e.date)return false;const dk=key(d),b=fromKey(e.date);
+  if(!e.date)return false;const dk=key(d),b=fromKey(e.date);if(e.until&&dk>e.until)return false;
   switch(e.repeat){
     case 'yearly':if(!e.noYear&&d.getFullYear()<b.getFullYear())return false;return yearlyKey(e.date,d.getFullYear())===dk;
     case 'monthly':return dk>=e.date&&d.getDate()===Math.min(b.getDate(),daysIn(d.getFullYear(),d.getMonth()));

@@ -215,7 +215,7 @@ object Repo {
         var ch = false
         val s = settings()
         val defs = mapOf("theme" to "system", "snooze" to 5, "paused" to false, "onboarded" to false,
-            "showPhoneCal" to false, "reviewAt" to "22:30")
+            "showPhoneCal" to false, "reviewAt" to "22:30", "phoneSync" to true, "phoneRemind" to false)
         for ((k, v) in defs) if (!s.has(k)) { s.put(k, v); ch = true }
         if (s.str("trackSince").isEmpty()) { s.put("trackSince", LocalDate.now().k()); ch = true }
         val all = schedules().keys().asSequence().flatMap { (schedules().optJSONObject(it)?.optJSONArray("items") ?: JSONArray()).objs() } +
@@ -385,7 +385,7 @@ data class PhoneEvent(val title: String, val begin: Long, val end: Long, val all
 
 object PhoneCal {
     fun on(c: Context, d: LocalDate): List<PhoneEvent> {
-        if (!Repo.settings().optBoolean("showPhoneCal", false)) return emptyList()
+        if (!Repo.settings().optBoolean("showPhoneCal", false) || Repo.settings().optBoolean("phoneSync", true)) return emptyList()
         val s = epochAt(d, 0); val e = epochAt(d.plusDays(1), 0)
         val arr = try { JSONArray(WebBridge.calendarEventsJson(c, s - 86_400_000L, e + 86_400_000L)) } catch (x: Exception) { JSONArray() }
         return arr.objs().map { PhoneEvent(it.str("title"), it.optLong("begin"), it.optLong("end"), it.optBoolean("allDay"), it.str("cal")) }

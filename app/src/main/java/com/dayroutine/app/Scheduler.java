@@ -114,6 +114,10 @@ final class Scheduler {
     static boolean occurs(JSONObject e, LocalDate d) {
         LocalDate base;
         try { base = LocalDate.parse(e.optString("date", "")); } catch (Exception x) { return false; }
+        String until = e.optString("until", "");
+        if (!until.isEmpty() && !"null".equals(until)) {
+            try { if (d.isAfter(LocalDate.parse(until))) return false; } catch (Exception ignored) { }
+        }
         switch (e.optString("repeat", "none")) {
             case "yearly":
                 if (!e.optBoolean("noYear", false) && d.getYear() < base.getYear()) return false;

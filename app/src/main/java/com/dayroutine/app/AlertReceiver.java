@@ -9,7 +9,7 @@ public class AlertReceiver extends BroadcastReceiver {
     public void onReceive(Context c, Intent in) {
         String a = in.getAction();
         if (a == null) return;
-        if (a.equals(Scheduler.ACT_REFRESH)) { Scheduler.reschedule(c); return; }
+        if (a.equals(Scheduler.ACT_REFRESH)) { CalSync.syncBackground(c); Scheduler.reschedule(c); return; }
         if (a.startsWith(Scheduler.ACT_CHECK)) { Notifier.check(c, in); return; }
         if (a.equals(Scheduler.ACT_REVIEW)) { Notifier.review(c); Scheduler.reschedule(c); return; }
         if (a.startsWith(Scheduler.ACT_WISH)) { Wishes.handle(c, in); Scheduler.reschedule(c); return; }
