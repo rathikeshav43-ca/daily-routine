@@ -182,7 +182,8 @@ private fun JournalHome(act: MainActivity, nav: Nav) {
     var limit by remember { mutableIntStateOf(40) }
     val today = LocalDate.now()
 
-    LaunchedEffect(Unit) { Journal.all().filter { Journal.isEmpty(it) }.forEach { Journal.delete(it.str("id")) } }
+    // tidy up empty entries left behind by a crash, but never one that was just created
+    LaunchedEffect(Unit) { Journal.all().filter { Journal.isEmpty(it) && System.currentTimeMillis() - it.optLong("created") > 120_000 }.forEach { Journal.delete(it.str("id")) } }
     val cur = remember(v) { Journal.current }
     val all = remember(v) { Journal.all() }
     val inBook = remember(v, cur) { all.filter { cur == "all" || it.str("journal") == cur } }

@@ -117,17 +117,18 @@ fun EntryEditor(act: MainActivity, nav: Nav, id: String, onBack: () -> Unit) {
     var dictating by remember { mutableStateOf(false) }
     var recSecs by remember { mutableLongStateOf(-1L) }
     val recorder = remember { VoiceRecorder(ctx) }
+    var gone by remember { mutableStateOf(false) } // deleted: never save again
 
     fun build(): JSONObject = JSONObject(e0.toString()).put("title", title.trim()).put("text", body.text).put("mood", mood).put("energy", energy)
         .put("well", well).put("change", change).put("grateful", grateful).put("tags", JSONArray(tags.toList())).put("media", JSONArray(media.toList()))
         .put("star", star).put("journal", journal).put("date", date.k()).put("time", time)
         .put("place", place ?: JSONObject.NULL).put("weather", weather ?: JSONObject.NULL)
-    fun persist() { val e = build(); if (!Journal.isEmpty(e)) Journal.save(e) }
+    fun persist() { if (gone) return; val e = build(); if (!Journal.isEmpty(e)) Journal.save(e) }
     fun exit() {
         if (recorder.recording) recorder.stop()?.let { media.add(it) }
         AudioPlayer.stop()
         val e = build()
-        if (Journal.isEmpty(e)) Journal.delete(id) else Journal.save(e)
+        if (Journal.isEmpty(e)) { gone = true; Journal.delete(id) } else Journal.save(e)
         onBack()
     }
     LaunchedEffect(title, body.text, mood, energy, well, change, grateful, tags.size, media.size, star, journal, date, time, place, weather) { delay(600); persist() }
@@ -226,7 +227,7 @@ fun EntryEditor(act: MainActivity, nav: Nav, id: String, onBack: () -> Unit) {
                     })
                     DropdownMenuItem(text = { Text("🗑 Delete entry", color = p.bad) }, onClick = {
                         menu = false
-                        confirm(ctx, "Delete this entry and its photos, videos and voice notes?", "Delete") { AudioPlayer.stop(); Journal.delete(id); onBack() }
+                        confirm(ctx, "Delete this entry and its photos, videos and voice notes?", "Delete") { AudioPlayer.stop(); gone = true; Journal.delete(id); onBack() }
                     })
                 }
             }
