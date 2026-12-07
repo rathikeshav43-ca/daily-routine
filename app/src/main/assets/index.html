@@ -190,6 +190,7 @@ nav button{font-size:10.5px}nav .ib{padding:4px 14px}
 .step.done .num{background:var(--ok);color:#fff}
 #toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(10px);background:#1f2433;color:#fff;padding:11px 16px;border-radius:14px;font-size:13.5px;font-weight:550;opacity:0;transition:.25s;pointer-events:none;width:max-content;max-width:90vw;z-index:30;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 #toast.show{opacity:1;transform:translateX(-50%)}
+body.embed nav{display:none}body.embed main{padding-bottom:100px}body.embed .fab{bottom:calc(18px + env(safe-area-inset-bottom))}body.embed #toast{bottom:24px}body.embed .top{padding-top:14px}
 </style>
 </head>
 <body>
@@ -286,6 +287,7 @@ nav button{font-size:10.5px}nav .ib{padding:4px 14px}
 <script>
 const $=s=>document.querySelector(s);
 const NATIVE=!!window.Android;
+const EMBED=new URLSearchParams(location.search).get('embed');
 
 const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const DOWL=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
@@ -1041,9 +1043,9 @@ function webSchedule(){
 
 /* ---------- misc ---------- */
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2800)}
-window.handleBack=()=>{if($('#lsheet').classList.contains('open')){closeLog();return true}if($('#esheet').classList.contains('open')){closeEv();return true}if($('#sheet').classList.contains('open')){closeSheet();return true}if($('#ob').classList.contains('open')){finishOb();return true}if(view==='edit'){go('sched');return true}if(view!=='day'){go('day');return true}return false};
+window.handleBack=()=>{if($('#lsheet').classList.contains('open')){closeLog();return true}if($('#esheet').classList.contains('open')){closeEv();return true}if($('#sheet').classList.contains('open')){closeSheet();return true}if($('#ob').classList.contains('open')){finishOb();return true}if(view==='edit'){go('sched');return true}if(EMBED&&view===EMBED)return false;if(view!=='day'){go('day');return true}return false};
 window.onNativeResume=()=>{
-  phoneCache={};LOG=null;
+  load();phoneCache={};LOG=null;
   const t0=key(new Date());if(t0!==lastToday){if(selDay===lastToday)selDay=t0;lastToday=t0}
   const st=status();
   if(pendingImport&&st&&st.contacts){pendingImport=false;importContacts();return}
@@ -1052,8 +1054,9 @@ window.onNativeResume=()=>{
   if($('#esheet').classList.contains('open'))updMsgPrev();
 };
 try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>render())}catch(e){}
+if(EMBED){view=EMBED;document.body.classList.add('embed')}
 load();applyTheme();render();
-if(NATIVE&&!S.settings.onboarded)openOb();
+if(NATIVE&&!S.settings.onboarded&&(!EMBED||EMBED==='settings'))openOb();
 window.onLaunch=j=>{try{const o=JSON.parse(j);
   if(o.open==='log'&&o.date&&o.id){LOG=null;view='day';selDay=o.date;render();openLog(o.date,o.id)}
   else if(o.open==='review'){LOG=null;view='day';selDay=key(new Date());render()}
