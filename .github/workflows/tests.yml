@@ -1,6 +1,8 @@
 name: Tests
 on:
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   logic:
     runs-on: ubuntu-latest
@@ -53,13 +55,24 @@ jobs:
             adb logcat -c
             adb shell monkey -p com.dayroutine.app --pct-syskeys 0 --throttle 80 -s 42 -v 4000 > monkey.txt 2>&1 || true
             adb logcat -d > logcat-monkey.txt || true
-      - if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: emulator-results
-          path: |
-            screens.tar
-            instrument.txt
-            monkey.txt
-            logcat-tour.txt
-            logcat-monkey.txt
+      - name: Summarise
+        if: always()
+        run: |
+          mkdir -p out/screens
+          tar xf screens.tar -C out 2>/dev/null && mv out/files/screens/* out/screens/ 2>/dev/null || true
+          cp instrument.txt monkey.txt out/ 2>/dev/null || true
+          grep -E "FATAL EXCEPTION|AndroidRuntime|ANR in|Process: com.dayroutine" -A 25 logcat-tour.txt > out/crashes-tour.txt 2>/dev/null || true
+          grep -E "FATAL EXCEPTION|AndroidRuntime|ANR in|Process: com.dayroutine" -A 25 logcat-monkey.txt > out/crashes-monkey.txt 2>/dev/null || true
+          grep -E "com.dayroutine|System.err" logcat-tour.txt | grep -iE "exception|error" | head -200 > out/errors-tour.txt || true
+          echo "== results =="; cat out/screens/results.txt 2>/dev/null || echo "no results"
+          echo "== instrument =="; tail -40 out/instrument.txt 2>/dev/null
+          echo "== crashes (tour) =="; head -80 out/crashes-tour.txt
+          echo "== monkey =="; tail -15 out/monkey.txt 2>/dev/null; echo "== crashes (monkey) =="; head -80 out/crashes-monkey.txt
+      - name: Save results to the test-results branch
+        if: always()
+        run: |
+          cd out
+          git init -q -b test-results
+          git config user.name "test-bot"; git config user.email "test-bot@users.noreply.github.com"
+          git add -A && git commit -qm "Emulator results ${{ github.run_id }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" test-results
