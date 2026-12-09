@@ -83,7 +83,13 @@ class TourTest {
     private fun typeExact(placeholder: String, value: String) { scrollTo(rule.onAllNodes(hasSetTextAction() and hasText(placeholder)).onFirst()).performTextInput(value); settle(200) }
     private fun typeAt(index: Int, value: String) { scrollTo(rule.onAllNodes(hasSetTextAction())[index]).performTextInput(value); settle(200) }
     private fun tab(label: String) { rule.onNodeWithTag("tab_$label").performClick(); settle(700) }
-    private fun back() { Espresso.pressBack(); settle(400) }
+    /** System back that doesn't need window focus (an emulator "launcher isn't responding" dialog can steal it). */
+    private fun back() { InstrumentationRegistry.getInstrumentation().uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK); settle(600) }
+    private fun hideKeyboard() {
+        rule.runOnUiThread { rule.activity.getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+            .hideSoftInputFromWindow(rule.activity.window.decorView.windowToken, 0) }
+        settle(300)
+    }
     /** Swipe up through the middle of the screen, so the page scrolls rather than a sideways chip row. */
     private fun scrollDown() { rule.onRoot().performTouchInput { swipeUp(startY = centerY + height * 0.25f, endY = centerY - height * 0.25f) }; settle(400) }
     private fun waitFor(text: String, ms: Long = 10_000) { rule.waitUntil(ms) { rule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() } }
@@ -119,7 +125,7 @@ class TourTest {
         step("journal: write") {
             click("New journal entry"); settle(); shot("journal_templates"); if (exists("Blank page")) click("Blank page"); waitFor("What happened?")
             shot("journal_editor"); type("What happened?", "Tested the whole app today. #testing"); type("Title (optional)", "Test day")
-            scrollDown(); shot("journal_editor_scrolled"); Espresso.closeSoftKeyboard(); settle(); back(); shot("journal_home_with_entry")
+            scrollDown(); shot("journal_editor_scrolled"); hideKeyboard(); back(); shot("journal_home_with_entry")
         }
         step("journal: tabs") { click("Photos"); shot("journal_photos"); click("Tags"); shot("journal_tags"); click("Entries") }
 

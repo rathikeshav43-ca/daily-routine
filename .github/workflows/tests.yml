@@ -49,7 +49,7 @@ jobs:
             adb install -r app/build/outputs/apk/debug/app-debug.apk
             adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
             adb logcat -c
-            adb shell am instrument -w -e class com.dayroutine.app.TourTest com.dayroutine.app.test/androidx.test.runner.AndroidJUnitRunner > instrument.txt 2>&1 || true
+            adb shell settings put global hide_error_dialogs 1; adb shell settings put global anr_show_background 0; adb shell am instrument -w -e class com.dayroutine.app.TourTest com.dayroutine.app.test/androidx.test.runner.AndroidJUnitRunner > instrument.txt 2>&1 || true
             adb exec-out run-as com.dayroutine.app tar c files/screens > screens.tar || true
             adb logcat -d > logcat-tour.txt || true
             adb logcat -c
