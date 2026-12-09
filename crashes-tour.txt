@@ -1,0 +1,136 @@
+12-09 11:43:52.014  2653  2653 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-09 11:43:52.016  1113  1113 W FeatureConnection: getRegistrationTech: ImsRegistration is null
+12-09 11:43:52.021  1113  1113 I ImsExternalCallTracker: handleVideoCapabilitiesChanged : isVideoCapable = false
+12-09 11:43:52.021  1113  1113 D ImsExternalCallTracker: refreshCallPullState
+12-09 11:43:52.021  1113  1113 I Telephony: handleVideoCapabilitesChanged. Video capability - false
+12-09 11:43:52.022   886   886 I wpa_supplicant: wlan0: Trying to associate with 02:15:b2:00:00:01 (SSID='AndroidWifi' freq=2437 MHz)
+12-09 11:43:52.022   886   886 I wpa_supplicant: assoc key_mgmt 0x4 network key_mgmt 0x4
+12-09 11:43:52.206     0     0 I wlan0   : authenticated
+12-09 11:43:52.214     0     0 I wlan0   : associate with 02:15:b2:00:00:01 (try 1/3)
+12-09 11:43:52.026  2653  2653 I AndroidRuntime: Using default boot image
+12-09 11:43:52.026  2653  2653 I AndroidRuntime: Leaving lock profiling enabled
+12-09 11:43:52.028   521   640 I ActivityManager:   Force stopping service ServiceRecord{b833722 u0 com.google.android.apps.nexuslauncher/com.android.quickstep.TouchInteractionService}
+12-09 11:43:52.028   521   640 I ActivityManager:   Force stopping service ServiceRecord{c28aea8 u0 com.google.android.apps.nexuslauncher/com.android.launcher3.notification.NotificationListener}
+12-09 11:43:52.028  2653  2653 I app_process: Core platform API reporting enabled, enforcing=false
+12-09 11:43:52.028  2653  2653 I app_process: Using CollectorTypeCC GC.
+12-09 11:43:52.220     0     0 I wlan0   : RX AssocResp from 02:15:b2:00:00:01 (capab=0x1 status=0 aid=1)
+12-09 11:43:52.221     0     0 I wlan0   : No basic rates, using min rate instead
+12-09 11:43:52.032   521  2453 W system_server: Long monitor contention with owner PackageManager (640) at android.util.Pair com.android.server.am.ProcessList.getNumForegroundServices()(ProcessList.java:5416) waiters=4 in void com.android.server.am.ActivityManagerService.serviceDoneExecuting(android.os.IBinder, int, int, int) for 366ms
+12-09 11:43:52.039   521  2430 W InputManager-JNI: Input channel object 'recents_animation_input_consumer (client)' was disposed without first being removed with the input manager!
+12-09 11:43:52.228     0     0 I wlan0   : associated
+12-09 11:43:52.040   886   886 I wpa_supplicant: assoc key_mgmt 0x4 network key_mgmt 0x4
+12-09 11:43:52.040   886   886 I wpa_supplicant: wlan0: Associated with 02:15:b2:00:00:01
+12-09 11:43:52.040   886   886 I wpa_supplicant: wlan0: CTRL-EVENT-CONNECTED - Connection to 02:15:b2:00:00:01 completed [id=0 id_str=%7B%22configKey%22%3A%22%5C%22AndroidWifi%5C%22NONE%22%2C%22creatorUid%22%3A%2210157%22%7D]
+12-09 11:43:52.040   886   886 I wpa_supplicant: assoc key_mgmt 0x4 network key_mgmt 0x4
+12-09 11:43:52.040   886   886 I wpa_supplicant: wlan0: CTRL-EVENT-SUBNET-STATUS-UPDATE status=0
+12-09 11:43:52.042   521   542 W system_server: Long monitor contention with owner PackageManager (640) at android.util.Pair com.android.server.am.ProcessList.getNumForegroundServices()(ProcessList.java:5416) waiters=10 in void com.android.server.am.ContentProviderHelper.publishContentProviders(android.app.IApplicationThread, java.util.List) for 329ms
+12-09 11:43:52.044   521  1454 W system_server: Long monitor contention with owner PackageManager (640) at android.util.Pair com.android.server.am.ProcessList.getNumForegroundServices()(ProcessList.java:5416) waiters=11 in void com.android.server.am.ActivityManagerService.unregisterReceiver(android.content.IIntentReceiver) for 312ms
+12-09 11:43:52.046   899   899 I Choreographer: Skipped 166 frames!  The application may be doing too much work on its main thread.
+12-09 11:43:52.047  1603  1884 I PersonalLanguageModelUpdater: PersonalLanguageModelUpdater$UpdateOperation.performInternal():162 run() : Added 0 words and 0 shortcuts
+12-09 11:43:52.047  1603  1884 I DynamicLanguageModelOperation: DynamicLanguageModelOperation.perform():41 perform() : 4 : cje : Completed
+12-09 11:43:52.057  1603  1603 I ShortcutsDataManager: AbstractContentDataManager$ImportContentTask.onPostExecute():259 onPostExecute() : Result = [2,0]
+12-09 11:43:52.057  1603  1603 I ShortcutsDataManager: ShortcutsDataManager.onImportFinished():80 onImportFinished() : Result = 2 : Count = 0
+12-09 11:43:52.059  1061  1087 I Tethering: adding IpServer for: wlan0
+12-09 11:43:52.061  1866  1866 W A       : Could not collect restore state: The DisplayCoordinator's controller has not taken over yet.
+12-09 11:43:52.066   521   606 W Looper  : Slow dispatch took 566ms android.fg h=android.os.Handler c=com.android.server.om.OverlayManagerService$$ExternalSyntheticLambda0@ff28faf m=0
+12-09 11:43:52.066   521   606 W Looper  : Slow delivery took 462ms android.fg h=android.os.Handler c=com.android.server.power.hint.HintManagerService$MyUidObserver$$ExternalSyntheticLambda0@268afbc m=0
+--
+12-09 11:43:52.236  2653  2653 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-09 11:43:52.240  2644  2644 D CompatibilityChangeReporter: Compat change id reported: 242716250; UID 10106; state: ENABLED
+12-09 11:43:52.241   521  2184 D CompatibilityChangeReporter: Compat change id reported: 170503758; UID 10106; state: ENABLED
+12-09 11:43:52.243  2644  2644 D CompatibilityChangeReporter: Compat change id reported: 3400644; UID 10106; state: ENABLED
+12-09 11:43:52.245  2689  2689 E externalstorage: Not starting debugger since process cannot load the jdwp agent.
+12-09 11:43:52.250  2653  2653 D UiAutomationConnection: Created on user UserHandle{0}
+12-09 11:43:52.256  2697  2697 I s.nexuslauncher: Using CollectorTypeCC GC.
+12-09 11:43:52.256  2697  2697 W s.nexuslauncher: Unexpected CPU variant for x86: x86_64.
+12-09 11:43:52.256  2697  2697 W s.nexuslauncher: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+12-09 11:43:52.257  2697  2697 E s.nexuslauncher: Not starting debugger since process cannot load the jdwp agent.
+12-09 11:43:52.260   521  2184 D CompatibilityChangeReporter: Compat change id reported: 170503758; UID 10159; state: ENABLED
+12-09 11:43:52.262  2644  2644 D nativeloader: Configuring clns-shared-6 for other apk /system/app/CarrierDefaultApp/CarrierDefaultApp.apk. target_sdk_version=34, uses_libraries=, library_path=/system/app/CarrierDefaultApp/lib/x86_64:/system/lib64:/system_ext/lib64, permitted_path=/data:/mnt/expand:/data/user/0/com.android.carrierdefaultapp:/system/app/CarrierDefaultApp:/system/lib64:/system_ext/lib64
+12-09 11:43:52.267  2644  2644 V GraphicsEnvironment: Currently set values for:
+12-09 11:43:52.267  2644  2644 V GraphicsEnvironment:   angle_gl_driver_selection_pkgs=[]
+12-09 11:43:52.267  2644  2644 V GraphicsEnvironment:   angle_gl_driver_selection_values=[]
+12-09 11:43:52.267  2644  2644 V GraphicsEnvironment: ANGLE GameManagerService for com.android.carrierdefaultapp: false
+12-09 11:43:52.267  2644  2644 V GraphicsEnvironment: com.android.carrierdefaultapp is not listed in per-application setting
+12-09 11:43:52.267  2644  2644 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+12-09 11:43:52.268  1710  1710 D MultiDisplayService: Creating service
+12-09 11:43:52.269  2618  2618 D nativeloader: Configuring clns-shared-6 for other apk /system/framework/org.apache.http.legacy.jar. target_sdk_version=34, uses_libraries=ALL, library_path=/system_ext/priv-app/WallpaperPickerGoogleRelease/lib/x86_64:/system/lib64:/system_ext/lib64, permitted_path=/data:/mnt/expand:/data/user/0/com.google.android.apps.wallpaper:/system_ext/priv-app/WallpaperPickerGoogleRelease:/system/lib64:/system_ext/lib64
+12-09 11:43:52.269  2618  2618 D ApplicationLoaders: Returning zygote-cached class loader: /system_ext/framework/androidx.window.extensions.jar
+12-09 11:43:52.269  2618  2618 D ApplicationLoaders: Returning zygote-cached class loader: /system_ext/framework/androidx.window.sidecar.jar
+12-09 11:43:52.270  1710  1710 D MultiDisplayService: Creating display 0
+12-09 11:43:52.270  1710  1710 D MultiDisplayService: Creating display 1
+12-09 11:43:52.270  1710  1710 D MultiDisplayService: Creating display 2
+12-09 11:43:52.270  1710  1710 D MultiDisplayService: Creating display 3
+--
+12-09 11:43:55.362   899   899 D AndroidRuntime: Shutting down VM
+--------- beginning of crash
+12-09 11:43:55.362   899   899 E AndroidRuntime: FATAL EXCEPTION: main
+12-09 11:43:55.362   899   899 E AndroidRuntime: Process: com.android.systemui, PID: 899
+12-09 11:43:55.362   899   899 E AndroidRuntime: java.lang.RuntimeException: Error receiving broadcast Intent { act=android.intent.action.PACKAGE_CHANGED dat=package: flg=0x5000010 (has extras) } in com.android.systemui.recents.OverviewProxyService$2@94bfab8
+12-09 11:43:55.362   899   899 E AndroidRuntime: 	at android.app.LoadedApk$ReceiverDispatcher$Args.lambda$getRunnable$0(LoadedApk.java:1810)
+12-09 11:43:55.362   899   899 E AndroidRuntime: 	at android.app.LoadedApk$ReceiverDispatcher$Args.$r8$lambda$gDuJqgxY6Zb-ifyeubKeivTLAwk(Unknown Source:0)
+12-09 11:43:55.362   899   899 E AndroidRuntime: 	at android.app.LoadedApk$ReceiverDispatcher$Args$$ExternalSyntheticLambda0.run(Unknown Source:2)
+12-09 11:43:55.362   899   899 E AndroidRuntime: 	at android.os.Handler.handleCallback(Handler.java:958)
+12-09 11:43:55.362   899   899 E AndroidRuntime: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-09 11:43:55.362   899   899 E AndroidRuntime: 	at android.os.Looper.loopOnce(Looper.java:205)
+12-09 11:43:55.362   899   899 E AndroidRuntime: 	at android.os.Looper.loop(Looper.java:294)
+12-09 11:43:55.362   899   899 E AndroidRuntime: 	at android.app.ActivityThread.main(ActivityThread.java:8177)
+12-09 11:43:55.362   899   899 E AndroidRuntime: 	at java.lang.reflect.Method.invoke(Native Method)
+12-09 11:43:55.362   899   899 E AndroidRuntime: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
+12-09 11:43:55.362   899   899 E AndroidRuntime: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
+12-09 11:43:55.362   899   899 E AndroidRuntime: Caused by: java.lang.NullPointerException: Attempt to read from field 'android.content.pm.ServiceInfo android.content.pm.ResolveInfo.serviceInfo' on a null object reference in method 'void com.android.systemui.recents.OverviewProxyService$2.onReceive(android.content.Context, android.content.Intent)'
+12-09 11:43:55.362   899   899 E AndroidRuntime: 	at com.android.systemui.recents.OverviewProxyService$2.onReceive(go/retraceme 19693c2b0a8439b7183751b64d60893829dbf56dc1e08e0669fc0cfc55754948:44)
+12-09 11:43:55.362   899   899 E AndroidRuntime: 	at android.app.LoadedApk$ReceiverDispatcher$Args.lambda$getRunnable$0(LoadedApk.java:1802)
+12-09 11:43:55.362   899   899 E AndroidRuntime: 	... 10 more
+12-09 11:43:55.362   899   899 I BufferEulogizer: Performing emergency dump of log buffers
+12-09 11:43:55.369  1685  3076 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
+12-09 11:43:55.369  1685  3043 I AiAiEcho: AppIndexer Package:[com.android.stk] UserProfile:[0] Enabled:[true].
+12-09 11:43:55.370  1685  3043 I AiAiEcho: AppFetcherImplV2 updateApps package:[com.android.stk], userId:[0], reason:[package is updated.].
+12-09 11:43:55.381  1685  2328 I SP.AiAi : Scheduling job with delay of 0s for {W:b:u:l, bg}, 1 candidates
+12-09 11:43:55.381  1685  3011 I AiAiCaptions: turnCaptionsOff() turning off captions because: Model is not available.
+12-09 11:43:55.381   521   521 W Looper  : Slow dispatch took 121ms main h=com.android.server.accessibility.AccessibilityManagerService$MainHandler c=com.android.server.accessibility.AccessibilityManagerService$$ExternalSyntheticLambda14@2621282 m=0
+12-09 11:43:55.383  1685  2308 I TrainerClient: Preparing to schedule training for population:aiai/sysimg/livetranslate session_name:livetranslate
+12-09 11:43:55.384  2737  3161 I UiAutomationShellCmd: Requesting permission: pm grant com.dayroutine.app android.permission.POST_NOTIFICATIONS
+12-09 11:43:55.384  2737  3161 W UiAutomation: UiAutomation.grantRuntimePermission() is more robust and should be used instead of 'pm grant'
+12-09 11:43:55.384  1685  3166 I AiAiEcho: AppIndexer Package:[com.google.android.permissioncontroller] UserProfile:[0] Enabled:[true].
+12-09 11:43:55.384  1685  3166 I AiAiEcho: AppFetcherImplV2 updateApps package:[com.google.android.permissioncontroller], userId:[0], reason:[package is updated.].
+12-09 11:43:55.385   521   521 W Looper  : Slow delivery took 287ms main h=com.android.server.accessibility.AccessibilityManagerService$MainHandler c=<recycled PooledLambda@56cb5c9> m=0
+12-09 11:43:55.385  1866  2256 I A       : NGA disabled due to not being eligible.
+12-09 11:43:55.391  1685  3166 I AiAiEcho: AppIndexer Package:[com.google.android.apps.wellbeing] UserProfile:[0] Enabled:[true].
+12-09 11:43:55.391  1685  3166 I AiAiEcho: AppFetcherImplV2 updateApps package:[com.google.android.apps.wellbeing], userId:[0], reason:[package is updated.].
+12-09 11:43:55.392  1685  3043 I AiAiEcho: AppIndexer Package:[com.google.android.bluetooth] UserProfile:[0] Enabled:[true].
+12-09 11:43:55.392  1685  3043 I AiAiEcho: AppFetcherImplV2 updateApps package:[com.google.android.bluetooth], userId:[0], reason:[package is updated.].
+12-09 11:43:55.396  1685  3166 I AiAiEcho: AppIndexer Package:[com.android.systemui] UserProfile:[0] Enabled:[true].
+12-09 11:43:55.396  1685  3166 I AiAiEcho: AppFetcherImplV2 updateApps package:[com.android.systemui], userId:[0], reason:[package is updated.].
+12-09 11:43:55.404  1685  3011 I AiAiCaptions: maybeUpdateComponentsManagerAndRegisterListeners(): registering receivers
+12-09 11:43:55.405  1685  1685 I AiAiEcho: AppFetcherImpl onPackageChanged com.google.android.cellbroadcastreceiver.
+12-09 11:43:55.418  1685  3166 I AiAiEcho: AppIndexer Package:[com.google.android.cellbroadcastreceiver] UserProfile:[0] Enabled:[true].
+12-09 11:43:55.418  1685  3166 I AiAiEcho: AppFetcherImplV2 updateApps package:[com.google.android.cellbroadcastreceiver], userId:[0], reason:[package is updated.].
+12-09 11:43:55.420  1456  1517 I HeterodyneSyncScheduler: Scheduling Phenotype for a PhenotypeSyncImmediately(6, com.google.android.dialer) one off with window [1, 2] in seconds [CONTEXT service_id=51 ]
+--
+12-09 11:46:24.971  2653  2653 I AndroidRuntime: VM exiting with result code 0.
+12-09 11:46:25.008  1866  2244 I A       : NGA enabled in interactor.
+12-09 11:46:25.008  1866  2244 I A       : Nga state changed to NgaStateDetails{state=ENABLED, isSpecialExperience=false}
+12-09 11:46:25.103  5531  7027 I ChimeraConfigurator: Detected pending changes for urgent request: [vision.ocr]. Pending module sets: container:2318189190800+mlkit.ocr.common,tflite_dynamite:2640104055100800+tflite_dynamite,vision_ocr:2316024025100000+vision.ocr
+12-09 11:46:25.295     0     0 I binder  : undelivered TRANSACTION_COMPLETE
+12-09 11:46:25.296     0     0 I binder  : undelivered transaction 705234, process died.
+12-09 11:46:25.107   521  2453 V ActivityManager: Got obituary of 2737:com.dayroutine.app
+12-09 11:46:25.107   521   609 W ActivityManager: setHasOverlayUi called on unknown pid: 2737
+12-09 11:46:25.116   400   400 E BpTransactionCompletedListener: Failed to transact (-32)
+12-09 11:46:25.125   336   336 I Zygote  : Process 2737 exited due to signal 9 (Killed)
+12-09 11:46:25.143  1697  2211 I A       : Initializing all components
+12-09 11:46:25.156  1697  2173 I A       : onIsEnabledChanged, isEnabled: false
+12-09 11:46:25.156  1697  2173 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+12-09 11:46:25.156  1697  2173 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+12-09 11:46:25.156  1697  2173 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+12-09 11:46:25.156  1697  2173 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+12-09 11:46:25.156  1697  2173 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+12-09 11:46:25.156  1697  2173 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+12-09 11:46:25.156  1697  2173 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+12-09 11:46:25.156  1697  2173 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+12-09 11:46:25.156  1697  2173 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+12-09 11:46:25.156  1697  2173 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+12-09 11:46:25.156  1697  2173 I A       : onOpaVisibilityChanged: false
+12-09 11:46:25.157  1697  2173 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+12-09 11:46:25.157  1697  2173 W A       : Disposing empty manager. Did you forgot to subscribe observables?
+12-09 11:46:25.157  1697  2173 W A       : Disposing empty manager. Did you forgot to subscribe observables?

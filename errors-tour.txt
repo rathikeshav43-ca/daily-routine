@@ -1,0 +1,6 @@
+12-09 11:43:55.642   521  2456 V SplashScreenExceptionList: SplashScreen checking exception for package com.dayroutine.app (target sdk:34) -> false
+12-09 11:46:04.933   521  2106 V SplashScreenExceptionList: SplashScreen checking exception for package com.dayroutine.app.test (target sdk:34) -> false
+12-09 11:46:05.523   521   966 V SplashScreenExceptionList: SplashScreen checking exception for package com.dayroutine.app (target sdk:34) -> false
+12-09 11:46:22.114   521  2430 V SplashScreenExceptionList: SplashScreen checking exception for package com.dayroutine.app.test (target sdk:34) -> false
+12-09 11:46:22.788   521   964 V SplashScreenExceptionList: SplashScreen checking exception for package com.dayroutine.app (target sdk:34) -> false
+12-09 11:46:23.783   521  2453 V SplashScreenExceptionList: SplashScreen checking exception for package com.dayroutine.app.test (target sdk:34) -> false

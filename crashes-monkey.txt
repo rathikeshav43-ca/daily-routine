@@ -1,0 +1,47 @@
+12-09 11:46:26.162  7047  7047 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-09 11:46:26.202  7047  7047 I AndroidRuntime: Using default boot image
+12-09 11:46:26.202  7047  7047 I AndroidRuntime: Leaving lock profiling enabled
+12-09 11:46:26.214  1114  1114 D FallbackHome: User unlocked but no home; let's hope someone enables one soon?
+12-09 11:46:26.216  7047  7047 I app_process: Core platform API reporting enabled, enforcing=false
+12-09 11:46:26.216  7047  7047 I app_process: Using CollectorTypeCC GC.
+12-09 11:46:26.328  1114  1114 D FallbackHome: User unlocked but no home; let's hope someone enables one soon?
+12-09 11:46:26.551  7047  7047 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-09 11:46:26.561  1866  2286 I A       : NGA Sync: MDD Task: MDD.WIFI.CHARGING.PERIODIC.TASK done.
+12-09 11:46:26.561  1866  2286 I A       : NGA Sync: isNgaSyncEnabled: false; enableFileGroupPopulator: false; requiresMddAssets: false
+12-09 11:46:26.561  1866  2256 I A       : Refresh account policy.
+12-09 11:46:26.573  7047  7047 D app_process: Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+12-09 11:46:26.573  7047  7047 D app_process: I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt72l.dat
+12-09 11:46:26.580  7047  7047 W app_process: Unexpected CPU variant for x86: x86_64.
+12-09 11:46:26.580  7047  7047 W app_process: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+12-09 11:46:26.593  7047  7047 W libc    : Access denied finding property "ro.product.name_for_attestation"
+12-09 11:46:26.594  7047  7047 W libc    : Access denied finding property "ro.product.brand_for_attestation"
+12-09 11:46:26.594  7047  7047 W libc    : Access denied finding property "ro.product.model_for_attestation"
+12-09 11:46:26.595  7047  7047 D AndroidRuntime: Calling main entry com.android.commands.monkey.Monkey
+12-09 11:46:26.595  7047  7047 W Monkey  : args: [-p, com.dayroutine.app, --pct-syskeys, 0, --throttle, 80, -s, 42, -v, 4000]
+12-09 11:46:26.595  7047  7047 W Monkey  :  arg: "-p"
+12-09 11:46:26.595  7047  7047 W Monkey  :  arg: "com.dayroutine.app"
+12-09 11:46:26.595  7047  7047 W Monkey  :  arg: "--pct-syskeys"
+12-09 11:46:26.596  7047  7047 W Monkey  :  arg: "0"
+12-09 11:46:26.596  7047  7047 W Monkey  :  arg: "--throttle"
+12-09 11:46:26.596  7047  7047 W Monkey  :  arg: "80"
+12-09 11:46:26.596  7047  7047 W Monkey  :  arg: "-s"
+12-09 11:46:26.596  7047  7047 W Monkey  :  arg: "42"
+12-09 11:46:26.596  7047  7047 W Monkey  :  arg: "-v"
+12-09 11:46:26.596  7047  7047 W Monkey  :  arg: "4000"
+12-09 11:46:26.596  7047  7047 W Monkey  : data="com.dayroutine.app"
+12-09 11:46:26.596  7047  7047 W Monkey  : arg="--pct-syskeys" mCurArgData="null" mNextArg=3 argwas="--pct-syskeys" nextarg="0"
+12-09 11:46:26.596  7047  7047 W Monkey  : data="0"
+12-09 11:46:26.596  7047  7047 W Monkey  : arg="--throttle" mCurArgData="null" mNextArg=5 argwas="--throttle" nextarg="80"
+12-09 11:46:26.596  7047  7047 W Monkey  : data="80"
+12-09 11:46:26.596  7047  7047 W Monkey  : data="42"
+12-09 11:46:26.591  7047  7047 W main    : type=1400 audit(0.0:51): avc:  denied  { read } for  name="u:object_r:build_attestation_prop:s0" dev="tmpfs" ino=86 scontext=u:r:shell:s0 tcontext=u:object_r:build_attestation_prop:s0 tclass=file permissive=0
+12-09 11:46:26.591  7047  7047 W main    : type=1400 audit(0.0:52): avc:  denied  { read } for  name="u:object_r:build_attestation_prop:s0" dev="tmpfs" ino=86 scontext=u:r:shell:s0 tcontext=u:object_r:build_attestation_prop:s0 tclass=file permissive=0
+12-09 11:46:26.591  7047  7047 W main    : type=1400 audit(0.0:53): avc:  denied  { read } for  name="u:object_r:build_attestation_prop:s0" dev="tmpfs" ino=86 scontext=u:r:shell:s0 tcontext=u:object_r:build_attestation_prop:s0 tclass=file permissive=0
+12-09 11:46:26.610  7047  7047 I Monkey  : :Monkey: seed=42 count=4000
+12-09 11:46:26.611  7047  7047 I Monkey  : :AllowPackage: com.dayroutine.app
+12-09 11:46:26.611  7047  7047 I Monkey  : :IncludeCategory: android.intent.category.LAUNCHER
+12-09 11:46:26.611  7047  7047 I Monkey  : :IncludeCategory: android.intent.category.MONKEY
+12-09 11:46:26.613   521  2172 W ActivityManager: registerReceiverWithFeature: no app for null
+--
+12-09 11:48:01.901  7047  7047 I AndroidRuntime: VM exiting with result code 0.
+12-09 11:48:02.112     0     0 I logd    : logdr: UID=2000 GID=2000 PID=7341 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns

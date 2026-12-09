@@ -1,0 +1,46 @@
+PASS  setup: welcome
+PASS  setup: features
+PASS  setup: permissions
+PASS  today
+PASS  habit: create
+PASS  habit: tick
+PASS  extra activity
+PASS  today: add activity sheet
+PASS  workout: profile
+PASS  workout: today
+PASS  workout: train
+PASS  workout: diet
+PASS  workout: log set
+PASS  workout: progress & history
+PASS  journal: home
+PASS  journal: write
+PASS  journal: tabs
+PASS  calendar
+PASS  calendar: add event
+PASS  money: first run
+PASS  money: bank account
+PASS  money: expense
+PASS  money: goal
+PASS  money: Transactions
+PASS  money: Budgets
+PASS  money: Investments
+PASS  money: Loans
+PASS  money: Assets
+PASS  money: Friends & family
+PASS  money: Reports
+PASS  money: import sheet
+PASS  more
+PASS  more: Review
+PASS  more: Habits
+PASS  more: Profile & features
+PASS  more: Data folder
+PASS  more: Insights
+PASS  more: Plan
+PASS  more: Settings
+PASS  dark+large: Today
+PASS  dark+large: Workout
+PASS  dark+large: Journal
+PASS  dark+large: Calendar
+PASS  dark+large: Money
+PASS  dark+large: More
+PASS  dark+large: setup-like sheet
