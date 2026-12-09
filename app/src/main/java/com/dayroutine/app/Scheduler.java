@@ -428,6 +428,7 @@ final class Scheduler {
         p.edit().putInt("count", list.size()).putInt("wcount", wn).putInt("ccount", cn).putString("upcoming", up.toString()).apply();
 
         JournalReminders.schedule(c);
+        ReviewReminder.schedule(c);
 
         // Safety net: re-plan shortly after every midnight so the 7-day window keeps rolling.
         Intent r = new Intent(c, AlertReceiver.class).setAction(ACT_REFRESH);

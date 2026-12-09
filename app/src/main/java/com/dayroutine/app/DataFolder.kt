@@ -86,6 +86,7 @@ object Vault {
             .put("journal", if (includeJournal(c)) journal else JSONObject.NULL)
             .put("workout", W.docs)
             .put("money", if (includeMoney(c)) M.d else JSONObject.NULL)
+            .put("habits", H.d)
     }
 
     private fun sha(s: String) = MessageDigest.getInstance("SHA-1").digest(s.toByteArray()).joinToString("") { "%02x".format(it) }
@@ -255,6 +256,7 @@ object Vault {
         }
         b.optJSONObject("workout")?.takeIf { it.optJSONObject("core") != null }?.let { W.replaceAll(it); W.migrated = true }
         b.optJSONObject("money")?.takeIf { it.has("accounts") }?.let { M.replaceAll(it) }
+        b.optJSONObject("habits")?.takeIf { it.has("habits") }?.let { H.replaceAll(it) }
         prefs(c).edit().remove("hash").apply()
         Repo.load(c)
         Scheduler.reschedule(c)

@@ -139,6 +139,7 @@ fun TodayScreen(act: MainActivity, nav: Nav) {
             item { DayStrip(nav) }
             item { DayHead(sel, info, isToday) }
             item { Overview(acts, sel, if (isToday) n.nm else null, nav) }
+            if (!sel.isAfter(now)) item { HabitsToday(sel) }
             item {
                 val hint = (if (sel.isBefore(now)) "Tap “Log it” on a block to record what you actually did. " else "") +
                     (if (info.custom) "Changes on this date don't touch your template." else "Tap an activity to change it for this date only.")

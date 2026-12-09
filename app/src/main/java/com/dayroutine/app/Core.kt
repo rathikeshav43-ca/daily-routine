@@ -257,8 +257,8 @@ object Track {
                    val status: String, val actual: Int, val ps: String, val pe: String)
 
     /** Tracked blocks on a day that have ended (or were logged). */
-    fun rows(d: LocalDate): List<Row> {
-        val dl = log().optJSONObject(d.k())
+    fun rows(d: LocalDate, all: JSONObject = log()): List<Row> {
+        val dl = all.optJSONObject(d.k())
         val now = System.currentTimeMillis()
         val out = mutableListOf<Row>()
         val ids = mutableSetOf<String>()

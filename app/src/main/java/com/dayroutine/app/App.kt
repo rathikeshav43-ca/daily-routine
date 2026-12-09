@@ -83,6 +83,7 @@ class MainActivity : FragmentActivity() {
         Repo.load(this)
         W.load(this)
         M.load(this)
+        H.load(this)
         Mods.migrate(this)
         handleIntent(intent)
         if (Mods.setupDone() && Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
@@ -207,6 +208,7 @@ private fun handleLaunch(s: String, nav: Nav) {
         "workout" -> nav.tab = Tab.WORKOUT
         "wlog" -> { nav.tab = Tab.WORKOUT; nav.workoutLog = id }
         "more" -> { nav.tab = Tab.MORE; nav.more = "profile" }
+        "mreview" -> { nav.tab = Tab.MORE; nav.more = "review" }
         "share" -> { nav.tab = Tab.JOURNAL; nav.journalEntry = null }
         "tomorrow" -> { nav.tab = Tab.TODAY; nav.day = LocalDate.now().plusDays(1) }
     }
@@ -344,9 +346,11 @@ private fun MoreScreen(act: MainActivity, nav: Nav, dark: Boolean) {
     val sub = nav.more
     if (sub != null) {
         Column(Modifier.fillMaxSize()) {
-            TopBar(when (sub) { "rep" -> "Insights"; "sched" -> "Plan"; "data" -> "Data folder"; "profile" -> "Profile & features"; else -> "Settings" }, onBack = { nav.more = null })
+            TopBar(when (sub) { "rep" -> "Insights"; "sched" -> "Plan"; "data" -> "Data folder"; "profile" -> "Profile & features"; "review" -> "Review"; "habits" -> "Habits"; else -> "Settings" }, onBack = { nav.more = null })
             if (sub == "data") { BackHandler { nav.more = null }; DataFolderScreen() }
             else if (sub == "profile") { BackHandler { nav.more = null }; ProfileFeatures { nav.more = null } }
+            else if (sub == "review") { BackHandler { nav.more = null }; ReviewScreen(nav) }
+            else if (sub == "habits") { BackHandler { nav.more = null }; HabitsScreen() }
             else key(sub, dark) {
                 WebSection(act, "file:///android_asset/index.html?embed=$sub", dark) { nav.more = null }
             }
@@ -367,7 +371,9 @@ private fun MoreScreen(act: MainActivity, nav: Nav, dark: Boolean) {
             }
             Spacer(Modifier.height(10.dp))
             CardBox(pad = 4) {
+                MoreRow("📋", "Review", "Your month or year across routine, habits, fitness, journal and money") { nav.more = "review" }
                 if (Mods.on("routine")) {
+                    MoreRow("✅", "Habits", "Daily habits that aren't time blocks: streaks and consistency") { nav.more = "habits" }
                     MoreRow("📊", "Insights", "Done vs planned: daily, weekly and monthly reports") { nav.more = "rep" }
                     MoreRow("🗓️", "Plan", "Weekday & weekend templates, custom schedules") { nav.more = "sched" }
                 }
@@ -375,7 +381,7 @@ private fun MoreScreen(act: MainActivity, nav: Nav, dark: Boolean) {
                 MoreRow("📁", "Data folder", "Automatic backup to Documents/Daily Routine, restore") { nav.more = "data" }
                 MoreRow("⚙️", "Settings", "Alarm reliability, alerts, theme") { nav.more = "settings" }
             }
-            Text("Daily Routine 10.0", color = p.mu, fontSize = 12.sp, modifier = Modifier.padding(14.dp))
+            Text("Daily Routine 11.0", color = p.mu, fontSize = 12.sp, modifier = Modifier.padding(14.dp))
         }
     }
 }

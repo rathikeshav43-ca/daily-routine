@@ -92,6 +92,7 @@ class MUi {
     var asset by mutableStateOf<String?>(null)
     var person by mutableStateOf<String?>(null)
     var holding by mutableStateOf<String?>(null)    // id or "new"
+    var goal by mutableStateOf<String?>(null)       // id or "new"
     var importing by mutableStateOf(false)
     var budgets by mutableStateOf(false)
 }
@@ -123,12 +124,13 @@ fun MoneyScreen(act: MainActivity, nav: Nav) {
                 }.padding(10.dp))
             }
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf("overview" to "Overview", "txns" to "Transactions", "budgets" to "Budgets", "invest" to "Investments", "loans" to "Loans",
+                listOf("overview" to "Overview", "goals" to "Goals", "txns" to "Transactions", "budgets" to "Budgets", "invest" to "Investments", "loans" to "Loans",
                     "assets" to "Assets", "people" to "Friends & family", "reports" to "Reports").forEach { (k, l) -> ChipToggle(l, ui.sec == k) { ui.sec = k } }
             }
             Box(Modifier.weight(1f)) {
                 when (ui.sec) {
                     "overview" -> Overview(ui)
+                    "goals" -> Goals(ui)
                     "txns" -> TxnList(ui)
                     "budgets" -> Budgets(ui)
                     "invest" -> Invest(ui)
@@ -148,6 +150,7 @@ fun MoneyScreen(act: MainActivity, nav: Nav) {
     ui.asset?.let { AssetSheet(it) { ui.asset = null } }
     ui.person?.let { PersonSheet(it, ui) { ui.person = null } }
     ui.holding?.let { HoldingSheet(it) { ui.holding = null } }
+    ui.goal?.let { GoalSheet(it) { ui.goal = null } }
     if (ui.importing) ImportSheet { ui.importing = false }
     if (ui.budgets) BudgetEditor { ui.budgets = false }
 }
@@ -259,6 +262,14 @@ private fun Overview(ui: MUi) {
                     color = if (u.first > u.second) RED else p.warn, fontSize = 12.5.sp, modifier = Modifier.padding(top = 6.dp))
             }
         }
+        val goals = remember(v) { M.list("goals").map { it to MGoals.eval(it) } }
+        if (goals.isNotEmpty()) {
+            SectionLabel("Goals")
+            CardBox {
+                goals.take(3).forEach { (g, e) -> GoalLine(g, e) }
+                Text("All goals ›", color = p.ac, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp).clickable { ui.sec = "goals" })
+            }
+        }
         Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             QuickBtn("➖", "Expense", Modifier.weight(1f)) { ui.txn = "new:expense" }
             QuickBtn("➕", "Income", Modifier.weight(1f)) { ui.txn = "new:income" }
@@ -299,6 +310,110 @@ private fun QuickBtn(emoji: String, label: String, modifier: Modifier, onClick: 
     Column(modifier.clip(RoundedCornerShape(14.dp)).background(p.sf).border(1.dp, p.line, RoundedCornerShape(14.dp)).clickable(onClick = onClick).padding(vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally) {
         Text(emoji, fontSize = 18.sp); Text(label, color = p.tx, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+// ================================================================ GOALS
+@Composable
+fun GoalLine(g: JSONObject, e: MGoals.G) {
+    val p = LocalPal.current
+    Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text((GOAL_TYPES[g.str("type")] ?: "🎯").take(2) + " " + g.str("name"), color = p.tx, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            Text("${Math.round(e.pct)}%", color = if (e.reached) GREEN else p.ac, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+        }
+        Spacer(Modifier.height(5.dp)); UseBar((e.pct / 100).toFloat(), if (e.reached) GREEN else p.ac)
+        Text("${inrShort(e.current)} of ${inrShort(e.target)}" + (e.monthly?.takeIf { !e.reached && it > 0 }?.let { m ->
+            " · ${if (g.str("type") == "debt") "pay ${inrShort(m)} extra" else "save ${inrShort(m)}"}/month" + (e.monthsLeft?.let { " for $it months" } ?: "") } ?: ""),
+            color = p.mu, fontSize = 12.sp, modifier = Modifier.padding(top = 3.dp))
+        if (e.note.isNotEmpty()) Text(e.note, color = if (e.note.startsWith("Behind")) p.warn else p.mu, fontSize = 11.5.sp)
+    }
+}
+
+@Composable
+private fun Goals(ui: MUi) {
+    val p = LocalPal.current
+    val v = M.version.intValue
+    val goals = remember(v) { M.list("goals").map { it to MGoals.eval(it) } }
+    TabScroll {
+        CardBox(Modifier.padding(top = 6.dp)) {
+            Text("Financial goals", color = p.tx, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Text("Net worth targets, things you're saving for, an emergency fund and becoming debt-free. Progress updates itself from your accounts, investments, assets and loans.",
+                color = p.mu, fontSize = 12.5.sp, modifier = Modifier.padding(vertical = 6.dp))
+            PrimaryBtn("+ Add goal") { ui.goal = "new" }
+        }
+        goals.forEach { (g, e) ->
+            Column(Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(16.dp)).background(p.sf).border(1.dp, p.line, RoundedCornerShape(16.dp))
+                .clickable { ui.goal = g.str("id") }.padding(14.dp)) {
+                GoalLine(g, e)
+                g.str("by").takeIf { it.isNotEmpty() }?.let { Text("Target date ${shortDate(it)} ${it.take(4)}", color = p.mu, fontSize = 11.5.sp) }
+            }
+        }
+        if (goals.isEmpty()) Text("Example: Net worth ₹5 Cr by 2040 at 11% return tells you what to invest each month.", color = p.mu, fontSize = 12.5.sp, modifier = Modifier.padding(12.dp))
+    }
+}
+
+@Composable
+private fun GoalSheet(key: String, onClose: () -> Unit) {
+    val p = LocalPal.current
+    val ctx = LocalContext.current
+    val orig = remember(key) { M.list("goals").firstOrNull { it.str("id") == key } }
+    var type by remember { mutableStateOf(orig?.str("type") ?: "networth") }
+    var name by remember { mutableStateOf(orig?.str("name") ?: "") }
+    var target by remember { mutableStateOf(orig?.optDouble("target", 0.0)?.takeIf { it > 0 }?.let { num0(it) } ?: "") }
+    var by by remember { mutableStateOf(orig?.str("by")?.let { try { LocalDate.parse(it) } catch (e: Exception) { null } }) }
+    var ret by remember { mutableStateOf(orig?.optDouble("ret", -1.0)?.takeIf { it >= 0 }?.let { num0(it) } ?: "10") }
+    var months by remember { mutableStateOf(orig?.optDouble("months", 6.0)?.let { num0(it) } ?: "6") }
+    var saved by remember { mutableStateOf(orig?.optDouble("saved", 0.0)?.takeIf { it > 0 }?.let { num0(it) } ?: "") }
+    var loan by remember { mutableStateOf(orig?.str("loan") ?: (M.list("loans").firstOrNull()?.str("id") ?: "")) }
+    val links = remember { mutableStateListOf<String>().apply { orig?.optJSONArray("links")?.strs()?.let { addAll(it) } } }
+    ModalBottomSheet(onDismissRequest = onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = p.sf) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(bottom = 30.dp).imePadding()) {
+            Text(if (orig == null) "Add goal" else name, color = p.tx, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                GOAL_TYPES.forEach { (k, l) -> ChipToggle(l, type == k) { type = k; if (k == "emergency") ret = "0" } }
+            }
+            Lab("Name"); OutlinedTextField(value = name, onValueChange = { name = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                placeholder = { Text(when (type) { "networth" -> "e.g. ₹5 Cr by 50"; "save" -> "e.g. House down payment"; "emergency" -> "Emergency fund"; else -> "e.g. Home loan free" }) })
+            when (type) {
+                "networth", "save" -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    NumField("Target ₹", target, Modifier.weight(1f)) { target = it }
+                    NumField("Expected return % a year", ret, Modifier.weight(1f)) { ret = it }
+                }
+                "emergency" -> NumField("Months of spending to keep aside", months) { months = it }
+                else -> if (M.list("loans").isEmpty()) Text("Add the loan in Loans first.", color = p.warn, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
+                    else SelectField("Loan", M.list("loans").map { it.str("id") to it.str("name") }, loan) { loan = it }
+            }
+            Lab(if (type == "debt") "Want it closed by" else "Target date")
+            GhostBtn(by?.let { "${it.dayOfMonth} ${it.mon()} ${it.year}" } ?: "Pick a date (optional)") { pickDate(ctx, by ?: LocalDate.now().plusYears(if (type == "networth") 10 else 2)) { by = it } }
+            if (type == "save" || type == "emergency") {
+                Lab(if (type == "save") "Counts money in (leave empty to type the amount saved)" else "Counts money in (empty = all bank, cash and wallets)")
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    (M.accounts().filter { it.str("type") != "card" }.map { "a:" + it.str("id") to it.str("name") } +
+                        M.list("holdings").map { "h:" + it.str("id") to it.str("name").take(24) } + M.list("assets").map { "s:" + it.str("id") to it.str("name") }).forEach { (k, l) ->
+                        ChipToggle(l, k in links) { if (k in links) links.remove(k) else links.add(k) }
+                    }
+                }
+                if (type == "save" && links.isEmpty()) NumField("Saved so far ₹", saved) { saved = it }
+            }
+            Row(Modifier.fillMaxWidth().padding(top = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (orig != null) Text("Delete", color = p.bad, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { confirm(ctx, "Delete this goal?", "Delete") { M.remove("goals", orig.str("id")); onClose() } }.padding(8.dp))
+                Spacer(Modifier.weight(1f))
+                PrimaryBtn("Save") {
+                    val t = parseAmount(target)
+                    when {
+                        name.isBlank() -> { toast(ctx, "Name the goal"); return@PrimaryBtn }
+                        (type == "networth" || type == "save") && (t == null || t <= 0) -> { toast(ctx, "Enter the target amount"); return@PrimaryBtn }
+                        type == "debt" && loan.isEmpty() -> { toast(ctx, "Pick a loan"); return@PrimaryBtn }
+                    }
+                    val o = (orig?.let { JSONObject(it.toString()) } ?: JSONObject().put("id", M.newId("g"))).put("type", type).put("name", name.trim())
+                        .put("target", t ?: 0.0).put("by", by?.k() ?: "").put("ret", ret.toDoubleOrNull() ?: 0.0).put("months", months.toDoubleOrNull() ?: 6.0)
+                        .put("saved", parseAmount(saved) ?: 0.0).put("loan", loan).put("links", JSONArray(links.toList()))
+                    M.put("goals", o); onClose()
+                }
+            }
+        }
     }
 }
 

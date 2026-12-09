@@ -107,7 +107,7 @@ object M {
     fun load(c: Context) {
         file = File(c.filesDir, "finance.json")
         d = try { if (file.exists()) JSONObject(file.readText()) else JSONObject() } catch (e: Exception) { JSONObject() }
-        listOf("accounts", "txns", "loans", "assets", "people", "holdings", "rules").forEach { if (d.optJSONArray(it) == null) d.put(it, JSONArray()) }
+        listOf("accounts", "txns", "loans", "assets", "people", "holdings", "rules", "goals").forEach { if (d.optJSONArray(it) == null) d.put(it, JSONArray()) }
         listOf("budgets", "targets", "snapshots", "settings", "catEdits").forEach { if (d.optJSONObject(it) == null) d.put(it, JSONObject()) }
         version.intValue++
     }
@@ -306,6 +306,82 @@ object MCalc {
         return month(ym).byCat[catId].orZero() to lim
     }
     private fun Double?.orZero() = this ?: 0.0
+}
+
+// ================================================================ financial goals
+val GOAL_TYPES = linkedMapOf("networth" to "📈 Net worth", "save" to "🎯 Save up for", "emergency" to "🛟 Emergency fund", "debt" to "🏁 Debt-free")
+
+object MGoals {
+    data class G(val current: Double, val target: Double, val monthly: Double?, val monthsLeft: Int?, val note: String) {
+        val pct get() = if (target > 0) (current / target * 100).coerceIn(0.0, 100.0) else 0.0
+        val reached get() = target > 0 && current >= target
+    }
+    /** Average spending of the last 3 complete months (this month if there's no history yet). */
+    fun avgExpense(): Double {
+        val ms = (1..3).map { MCalc.month(YearMonth.now().minusMonths(it.toLong())).expense }.filter { it > 0 }
+        return if (ms.isNotEmpty()) ms.average() else MCalc.month(YearMonth.now()).expense
+    }
+    fun linkedValue(links: List<String>): Double = links.sumOf { l ->
+        val id = l.substringAfter(':')
+        when (l.substringBefore(':')) {
+            "a" -> M.account(id)?.let { MCalc.balance(it) } ?: 0.0
+            "h" -> M.list("holdings").firstOrNull { it.str("id") == id }?.let { MCalc.holding(it).value } ?: 0.0
+            "s" -> M.list("assets").firstOrNull { it.str("id") == id }?.let { MCalc.assetValue(it) } ?: 0.0
+            else -> 0.0
+        }
+    }
+    /** Monthly saving needed to grow `cur` into `tgt` in n months at an expected yearly return. */
+    fun pmt(cur: Double, tgt: Double, n: Int, ratePct: Double): Double {
+        if (n <= 0) return maxOf(0.0, tgt - cur)
+        val i = ratePct / 1200.0
+        if (i == 0.0) return maxOf(0.0, (tgt - cur) / n)
+        val grow = (1 + i).pow(n)
+        return maxOf(0.0, (tgt - cur * grow) * i / (grow - 1))
+    }
+    fun eval(g: JSONObject): G {
+        val links = (g.optJSONArray("links") ?: JSONArray()).strs()
+        val by = g.str("by").takeIf { it.isNotEmpty() }?.let { try { LocalDate.parse(it) } catch (e: Exception) { null } }
+        val months = by?.let { ChronoUnit.MONTHS.between(YearMonth.now(), YearMonth.from(it)).toInt().coerceAtLeast(0) }
+        val rate = g.optDouble("ret", 0.0)
+        return when (g.str("type")) {
+            "networth" -> {
+                val cur = MCalc.worth().net; val tgt = g.optDouble("target", 0.0)
+                val snaps = M.obj("snapshots"); val past = snaps.optJSONObject(YearMonth.now().minusMonths(3).toString())?.optDouble("net")
+                val pace = past?.let { (cur - it) / 3 }
+                val need = months?.let { pmt(cur, tgt, it, rate) }
+                val note = when {
+                    cur >= tgt -> "Reached 🎉"
+                    pace != null && need != null -> if (pace >= need) "On track: growing about ${inrShort(pace)} a month" else "Behind: growing about ${inrShort(pace)} a month"
+                    else -> ""
+                }
+                G(cur, tgt, need, months, note)
+            }
+            "save" -> {
+                val cur = if (links.isNotEmpty()) linkedValue(links) else g.optDouble("saved", 0.0)
+                val tgt = g.optDouble("target", 0.0)
+                G(cur, tgt, months?.let { pmt(cur, tgt, it, rate) }, months, if (cur >= tgt && tgt > 0) "Reached 🎉" else "")
+            }
+            "emergency" -> {
+                val exp = avgExpense(); val tgt = exp * g.optDouble("months", 6.0)
+                val cur = if (links.isNotEmpty()) linkedValue(links) else M.accounts().filter { it.str("type") in setOf("bank", "cash", "wallet") }.sumOf { MCalc.balance(it) }
+                G(cur, tgt, months?.let { pmt(cur, tgt, it, 0.0) }, months,
+                    if (exp <= 0) "Log a month of spending to size this fund" else "${num(g.optDouble("months", 6.0))} months × ${inrShort(exp)} average spending")
+            }
+            else -> { // debt-free
+                val l = M.list("loans").firstOrNull { it.str("id") == g.str("loan") }
+                if (l == null) G(0.0, 0.0, null, null, "Pick the loan") else {
+                    val s = MCalc.loan(l); val p = l.optDouble("principal", 0.0)
+                    val extra = if (by != null && s.endDate != null && s.endDate.isAfter(by) && months != null && months > 0) {
+                        // extra each month on top of the EMI to finish by the target date
+                        val i = l.optDouble("rate", 0.0) / 1200.0
+                        val need = if (i == 0.0) s.outstanding / months else s.outstanding * i * (1 + i).pow(months) / ((1 + i).pow(months) - 1)
+                        maxOf(0.0, need - s.emi)
+                    } else null
+                    G(p - s.outstanding, p, extra, months, if (s.outstanding <= 0.5) "Paid off 🎉" else s.endDate?.let { "At the current EMI it ends ${it.mon()} ${it.year}" } ?: "")
+                }
+            }
+        }
+    }
 }
 
 // ================================================================ live prices
