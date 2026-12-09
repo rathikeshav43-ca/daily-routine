@@ -95,7 +95,8 @@ class LogicTest {
     @Test fun loanManualOutstandingOverride() {
         val l = loan().put("override", 500000.0).put("overrideAt", "2025-12-01")
         val s = MCalc.loan(l, LocalDate.of(2026, 1, 10))
-        assertTrue(s.outstanding < 500000.0 && s.outstanding > 490000.0)
+        // ₹5,00,000 on 1 Dec, then the 10 Dec and 10 Jan EMIs come off it
+        assertEquals(489466.13, s.outstanding, 1.0)
     }
 
     @Test fun simpleLiability() {
@@ -133,6 +134,14 @@ class LogicTest {
     }
 
     // ---------------------------------------------------------------- accounts, months, people
+    @Test fun netWorthSnapshotDoesNotLoop() {
+        M.arr("accounts").put(JSONObject().put("id", "a1").put("type", "bank").put("opening", 10000.0).put("openingDate", LocalDate.now().minusDays(3).k()))
+        val v0 = M.version.intValue
+        MCalc.snapshot(); MCalc.snapshot()
+        assertEquals("a snapshot must not bump the version the Money screen watches", v0, M.version.intValue)
+        assertEquals(10000L, M.obj("snapshots").getJSONObject(YearMonth.now().toString()).getLong("net"))
+    }
+
     @Test fun balancesMonthsAndPeople() {
         val today = LocalDate.now()
         M.arr("accounts").put(JSONObject().put("id", "a1").put("type", "bank").put("opening", 10000.0).put("openingDate", today.minusDays(10).k()))

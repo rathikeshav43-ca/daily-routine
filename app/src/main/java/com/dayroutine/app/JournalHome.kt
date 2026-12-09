@@ -3,6 +3,8 @@
 package com.dayroutine.app
 
 import android.Manifest
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -280,7 +282,7 @@ private fun JournalHome(act: MainActivity, nav: Nav) {
             }
         }
         ExtendedFloatingActionButton(onClick = { startNew(today) }, containerColor = p.ac, contentColor = p.acTx,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp), icon = { Icon(Ico.plus, null) }, text = { Text("Entry") })
+            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp), icon = { Icon(Ico.plus, "New journal entry") }, text = { Text("Entry") })
     }
 
     tplFor?.let { d ->
@@ -325,11 +327,11 @@ private fun WriteCard(all: List<JSONObject>, onNew: () -> Unit, onOther: () -> U
                     else if (stats[0] > 0) "Write today to keep it going" else "A few lines a day adds up", color = p.mu, fontSize = 13.sp)
             }
         }
-        Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Stat("${stats[2]}", "Entries", Modifier.weight(1f))
-            Stat("${stats[3]}", "Days", Modifier.weight(1f))
-            Stat(if (stats[4] >= 10_000) "${stats[4] / 1000}k" else "${stats[4]}", "Words", Modifier.weight(1f))
-            Stat("${stats[1]}", "Best streak", Modifier.weight(1f))
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Stat("${stats[2]}", "Entries", Modifier.weight(1f).fillMaxHeight())
+            Stat("${stats[3]}", "Days", Modifier.weight(1f).fillMaxHeight())
+            Stat(if (stats[4] >= 10_000) "${stats[4] / 1000}k" else "${stats[4]}", "Words", Modifier.weight(1f).fillMaxHeight())
+            Stat("${stats[1]}", "Best streak", Modifier.weight(1f).fillMaxHeight())
         }
         Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PrimaryBtn("✍️  New entry", Modifier.weight(1f)) { onNew() }

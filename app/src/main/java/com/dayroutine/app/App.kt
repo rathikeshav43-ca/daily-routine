@@ -1,6 +1,7 @@
 package com.dayroutine.app
 
 import android.Manifest
+import androidx.compose.ui.platform.LocalDensity
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -45,6 +46,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.platform.testTag
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -255,6 +257,9 @@ fun AppRoot(act: MainActivity) {
 @Composable
 private fun BottomBar(nav: Nav, tabs: List<Tab>, cur: Tab) {
     val p = LocalPal.current
+    // big system fonts: let tab names grow a little, not so much they clip ("Workou")
+    val fsc = LocalDensity.current.fontScale
+    val navLabel = (11f * minOf(fsc, 1.1f) / fsc).sp
     NavigationBar(containerColor = p.sf, tonalElevation = 0.dp) {
         tabs.forEach { t ->
             val icon: ImageVector = when (t) {
@@ -262,6 +267,7 @@ private fun BottomBar(nav: Nav, tabs: List<Tab>, cur: Tab) {
                 Tab.CALENDAR -> Ico.calendar; Tab.MONEY -> Ico.money; Tab.MORE -> Ico.more
             }
             NavigationBarItem(
+                modifier = Modifier.testTag("tab_" + t.label),
                 selected = cur == t,
                 onClick = {
                     if (t == Tab.MORE && cur == Tab.MORE) nav.more = null
@@ -269,7 +275,7 @@ private fun BottomBar(nav: Nav, tabs: List<Tab>, cur: Tab) {
                     nav.tab = t
                 },
                 icon = { Icon(icon, contentDescription = t.label) },
-                label = { Text(t.label, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1) },
+                label = { Text(t.label, fontSize = navLabel, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false) },
                 alwaysShowLabel = tabs.size <= 5, // six tabs: only the selected one shows its name, so nothing gets squashed
                 colors = NavigationBarItemDefaults.colors(selectedIconColor = p.ac, selectedTextColor = p.ac, indicatorColor = p.acT,
                     unselectedIconColor = p.mu, unselectedTextColor = p.mu),
@@ -381,7 +387,7 @@ private fun MoreScreen(act: MainActivity, nav: Nav, dark: Boolean) {
                 MoreRow("📁", "Data folder", "Automatic backup to Documents/Life Manager, restore") { nav.more = "data" }
                 MoreRow("⚙️", "Settings", "Alarm reliability, alerts, theme") { nav.more = "settings" }
             }
-            Text("Life Manager 11.1", color = p.mu, fontSize = 12.sp, modifier = Modifier.padding(14.dp))
+            Text("Life Manager 11.2", color = p.mu, fontSize = 12.sp, modifier = Modifier.padding(14.dp))
         }
     }
 }

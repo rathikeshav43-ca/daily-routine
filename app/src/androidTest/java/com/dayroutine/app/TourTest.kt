@@ -3,6 +3,8 @@ package com.dayroutine.app
 import android.Manifest
 import android.graphics.Bitmap
 import android.os.ParcelFileDescriptor
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -66,7 +68,10 @@ class TourTest {
         }
         File(dir, "results.txt").writeText(log.toString())
     }
-    private fun node(text: String, sub: Boolean = false): SemanticsNodeInteraction = rule.onAllNodesWithText(text, substring = sub).onFirst()
+    /** A button is found by its words or, for icon/floating buttons, by what a screen reader says. */
+    private fun node(text: String, sub: Boolean = false): SemanticsNodeInteraction =
+        rule.onAllNodes(hasText(text, substring = sub) or hasContentDescription(text, substring = sub)).onFirst()
+    private fun exists(text: String) = rule.onAllNodes(hasText(text) or hasContentDescription(text)).fetchSemanticsNodes().isNotEmpty()
     private fun scrollTo(i: SemanticsNodeInteraction) = try { i.performScrollTo() } catch (e: Throwable) { i }
     private fun click(text: String, sub: Boolean = false) { scrollTo(node(text, sub)).performClick(); settle(300) }
     /** Lazy lists only compose what's on screen, so scroll the list to the item first. */
@@ -77,9 +82,10 @@ class TourTest {
     private fun type(placeholder: String, value: String) { scrollTo(rule.onAllNodes(hasSetTextAction() and hasText(placeholder, substring = true)).onFirst()).performTextInput(value); settle(200) }
     private fun typeExact(placeholder: String, value: String) { scrollTo(rule.onAllNodes(hasSetTextAction() and hasText(placeholder)).onFirst()).performTextInput(value); settle(200) }
     private fun typeAt(index: Int, value: String) { scrollTo(rule.onAllNodes(hasSetTextAction())[index]).performTextInput(value); settle(200) }
-    private fun tab(label: String) { rule.onNodeWithContentDescription(label).performClick(); settle(700) }
+    private fun tab(label: String) { rule.onNodeWithTag("tab_$label").performClick(); settle(700) }
     private fun back() { Espresso.pressBack(); settle(400) }
-    private fun scrollDown() { try { rule.onAllNodes(hasScrollToNodeAction()).onFirst().performTouchInput { swipeUp() } } catch (e: Throwable) { rule.onRoot().performTouchInput { swipeUp() } }; settle(400) }
+    /** Swipe up through the middle of the screen, so the page scrolls rather than a sideways chip row. */
+    private fun scrollDown() { rule.onRoot().performTouchInput { swipeUp(startY = centerY + height * 0.25f, endY = centerY - height * 0.25f) }; settle(400) }
     private fun waitFor(text: String, ms: Long = 10_000) { rule.waitUntil(ms) { rule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() } }
 
     @Test fun t1_setupAndEveryFeature() {
@@ -103,7 +109,7 @@ class TourTest {
         step("workout: train") { click("Train"); shot("workout_train"); click("Exercise manual"); shot("workout_manual") }
         step("workout: diet") { click("Diet"); shot("workout_diet"); click("Diary"); shot("workout_diary") }
         step("workout: log set") {
-            click("Log set"); shot("workout_log_sheet"); type("e.g. Back Squat", "Back Squat"); typeExact("Reps", "8"); typeExact("kg", "60")
+            tab("Workout"); click("Log set"); shot("workout_log_sheet"); type("e.g. Back Squat", "Back Squat"); typeExact("Reps", "8"); typeExact("kg", "60")
             click("Save entry"); settle()
         }
         step("workout: progress & history") { click("Progress"); shot("workout_progress"); click("History"); shot("workout_history") }
@@ -111,7 +117,7 @@ class TourTest {
         // ---------------- Journal
         step("journal: home") { tab("Journal"); shot("journal_home") }
         step("journal: write") {
-            click("Entry"); shot("journal_templates"); click("Blank page"); waitFor("What happened?")
+            click("New journal entry"); settle(); shot("journal_templates"); if (exists("Blank page")) click("Blank page"); waitFor("What happened?")
             shot("journal_editor"); type("What happened?", "Tested the whole app today. #testing"); type("Title (optional)", "Test day")
             scrollDown(); shot("journal_editor_scrolled"); back(); shot("journal_home_with_entry")
         }
@@ -119,12 +125,12 @@ class TourTest {
 
         // ---------------- Calendar
         step("calendar") { tab("Calendar"); shot("calendar_top"); scrollDown(); shot("calendar_scrolled") }
-        step("calendar: add event") { click("Event"); shot("calendar_event_sheet"); type("e.g. Dentist", "Dentist"); click("Save"); shot("calendar_after_event") }
+        step("calendar: add event") { click("New event"); shot("calendar_event_sheet"); type("e.g. Dentist", "Dentist"); click("Save"); shot("calendar_after_event") }
 
         // ---------------- Money
         step("money: first run") { tab("Money"); shot("money_first_run") }
         step("money: bank account") { click("+ Bank account"); shot("money_account_sheet"); type("e.g. HDFC Savings", "HDFC Savings"); typeAt(2, "50000"); click("Save"); shot("money_overview") }
-        step("money: expense") { click("Add"); shot("money_txn_sheet"); typeAt(0, "450"); click("Save"); shot("money_after_expense") }
+        step("money: expense") { click("Add money entry"); shot("money_txn_sheet"); typeAt(0, "450"); click("Save"); shot("money_after_expense") }
         step("money: goal") { click("Goals"); shot("money_goals"); click("+ Add goal"); type("e.g. ₹5 Cr by 50", "₹5 Cr"); typeAt(1, "50000000"); click("Save"); shot("money_goals_added") }
         listOf("Transactions", "Budgets", "Investments", "Loans", "Assets", "Friends & family", "Reports").forEach { s ->
             step("money: $s") { click(s); shot("money_" + s.lowercase().replace(' ', '_').replace("&", "and")) }
@@ -145,7 +151,7 @@ class TourTest {
         listOf("Today", "Workout", "Journal", "Calendar", "Money", "More").forEach { t ->
             step("dark+large: $t") { tab(t); shot("dark_large_" + t.lowercase()) }
         }
-        step("dark+large: setup-like sheet") { tab("Money"); click("Add"); shot("dark_large_money_sheet"); back() }
+        step("dark+large: setup-like sheet") { tab("Money"); click("Add money entry"); shot("dark_large_money_sheet"); back() }
         shell("cmd uimode night no"); shell("settings put system font_scale 1.0")
     }
 

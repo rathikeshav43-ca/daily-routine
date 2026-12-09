@@ -112,7 +112,8 @@ object M {
         version.intValue++
     }
     fun ready(c: Context) { if (!this::file.isInitialized) load(c) }
-    fun persist() { try { file.writeText(d.toString()) } catch (e: Exception) { }; version.intValue++ }
+    fun persist() { persistQuiet(); version.intValue++ }
+    fun persistQuiet() { try { file.writeText(d.toString()) } catch (e: Exception) { } }
     fun replaceAll(o: JSONObject) { d = o; persist(); load(Repo.app) }
 
     fun arr(k: String): JSONArray = d.optJSONArray(k) ?: JSONArray().also { d.put(k, it) }
@@ -287,10 +288,14 @@ object MCalc {
         return Worth(bank, cards, M.list("assets").sumOf { assetValue(it) }, M.list("holdings").sumOf { holding(it).value },
             people.filter { it > 0 }.sum(), -people.filter { it < 0 }.sum(), M.list("loans").sumOf { loan(it).outstanding })
     }
+    /** Records this month's net worth. Writes quietly (no version bump) and only when it changed, so screens watching M.version don't loop. */
     fun snapshot() {
         val w = worth(); val k = YearMonth.now().toString()
-        M.obj("snapshots").put(k, JSONObject().put("assets", Math.round(w.totalAssets)).put("liab", Math.round(w.totalLiab)).put("net", Math.round(w.net)))
-        M.persist()
+        val n = JSONObject().put("assets", Math.round(w.totalAssets)).put("liab", Math.round(w.totalLiab)).put("net", Math.round(w.net))
+        val old = M.obj("snapshots").optJSONObject(k)
+        if (old != null && old.toString() == n.toString()) return
+        M.obj("snapshots").put(k, n)
+        M.persistQuiet()
     }
 
     fun allocation(): Map<String, Double> {

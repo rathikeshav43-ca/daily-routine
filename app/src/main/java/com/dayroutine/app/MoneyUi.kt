@@ -142,7 +142,7 @@ fun MoneyScreen(act: MainActivity, nav: Nav) {
             }
         }
         ExtendedFloatingActionButton(onClick = { if (M.accounts().isEmpty()) ui.acct = "new" else ui.txn = "new:expense" }, containerColor = p.ac, contentColor = p.acTx,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp), icon = { Icon(Ico.plus, null) }, text = { Text("Add") })
+            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp), icon = { Icon(Ico.plus, "Add money entry") }, text = { Text("Add") })
     }
     ui.txn?.let { TxnSheet(it, ui) { ui.txn = null } }
     ui.acct?.let { AccountSheet(it) { ui.acct = null } }

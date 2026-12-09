@@ -298,7 +298,7 @@ fun CalendarScreen(act: MainActivity, nav: Nav) {
             }
         }
         ExtendedFloatingActionButton(onClick = { edit = "new:$sel" }, containerColor = p.ac, contentColor = p.acTx,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp), icon = { Icon(Ico.plus, null) }, text = { Text("Event") })
+            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp), icon = { Icon(Ico.plus, "New event") }, text = { Text("Event") })
     }
     edit?.let { EventSheet(it) { edit = null } }
 }

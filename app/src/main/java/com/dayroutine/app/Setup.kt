@@ -1,6 +1,7 @@
 package com.dayroutine.app
 
 import android.Manifest
+import androidx.compose.ui.platform.LocalFocusManager
 import android.content.Context
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -98,6 +99,7 @@ object Mods {
 // ================================================================ first run
 @Composable
 fun SetupFlow(onDone: () -> Unit) {
+    val focus = LocalFocusManager.current
     val p = LocalPal.current
     val ctx = LocalContext.current
     var step by rememberSaveable { mutableIntStateOf(0) }
@@ -156,6 +158,7 @@ fun SetupFlow(onDone: () -> Unit) {
             if (step > 0) GhostBtn("Back") { step-- }
             Spacer(Modifier.weight(1f))
             PrimaryBtn(when (step) { 0 -> "Next"; 1 -> "Next"; else -> "Start using the app" }) {
+                focus.clearFocus() // the name keyboard otherwise stays up and hides the feature list
                 when (step) {
                     0 -> step = 1
                     1 -> if (picked.values.none { it }) toast(ctx, "Pick at least one") else step = 2

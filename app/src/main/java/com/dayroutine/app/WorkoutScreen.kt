@@ -3,6 +3,7 @@
 package com.dayroutine.app
 
 import android.annotation.SuppressLint
+import androidx.compose.material3.TabRow
 import android.content.Intent
 import android.graphics.Paint
 import android.net.Uri
@@ -46,7 +47,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -115,10 +115,11 @@ fun WorkoutScreen(act: MainActivity, nav: Nav) {
         Column(Modifier.fillMaxSize()) {
             WHeader(ui)
             val tabs = listOf("Today", "Train", "Diet", "Progress", "History")
-            ScrollableTabRow(selectedTabIndex = ui.tab, edgePadding = 10.dp, containerColor = p.bg, contentColor = p.ac, divider = {}) {
+            // five fixed tabs fit any phone; a scrolling row cut "History"/"Today" off at the edges
+            TabRow(selectedTabIndex = ui.tab, containerColor = p.bg, contentColor = p.ac, divider = {}) {
                 tabs.forEachIndexed { i, t ->
                     Tab(selected = ui.tab == i, onClick = { ui.tab = i },
-                        text = { Text(t, fontWeight = FontWeight.SemiBold, color = if (ui.tab == i) p.ac else p.mu) })
+                        text = { Text(t, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1, softWrap = false, color = if (ui.tab == i) p.ac else p.mu) })
                 }
             }
             Box(Modifier.weight(1f)) {
@@ -132,7 +133,7 @@ fun WorkoutScreen(act: MainActivity, nav: Nav) {
             }
         }
         ExtendedFloatingActionButton(onClick = { ui.log = Triple(null, 3, "") }, containerColor = p.ac, contentColor = p.acTx,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp), icon = { Icon(Ico.plus, null) }, text = { Text("Log set") })
+            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp), icon = { Icon(Ico.plus, "Log set") }, text = { Text("Log set") })
     }
     ui.exSheet?.let { ExerciseSheet(it, ui) { ui.exSheet = null } }
     ui.log?.let { (name, sets, reps) -> LogSetSheet(name, sets, reps) { ui.log = null } }
@@ -261,7 +262,7 @@ fun Stat(v: String, l: String, modifier: Modifier = Modifier, color: Color = Loc
     val p = LocalPal.current
     Column(modifier.clip(RoundedCornerShape(14.dp)).background(p.sf2).padding(12.dp)) {
         Text(v, color = color, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(l, color = p.mu, fontSize = 11.5.sp)
+        Text(l, color = p.mu, fontSize = 11.5.sp, maxLines = 2, lineHeight = 14.sp)
     }
 }
 
@@ -668,7 +669,7 @@ fun ProfileForm(existing: JSONObject?, onboarding: Boolean, onClose: () -> Unit)
             SectionLabel("You")
             Lab("Name"); OutlinedTextField(value = name, onValueChange = { name = it }, singleLine = true, modifier = Modifier.fillMaxWidth(), placeholder = { Text("e.g. Keshav") })
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SelectField("Sex (for the calorie formula)", listOf("m" to "Male", "f" to "Female"), sex, Modifier.weight(1f)) { sex = it }
+                SelectField("Sex (for calories)", listOf("m" to "Male", "f" to "Female"), sex, Modifier.weight(1f)) { sex = it }
                 NumField("Age", age, Modifier.weight(1f), "years") { age = it }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
