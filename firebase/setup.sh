@@ -40,14 +40,14 @@ TOKEN() { gcloud auth print-access-token; }
 api() { curl -s -H "Authorization: Bearer $(TOKEN)" -H "x-goog-user-project: $P" -H "Content-Type: application/json" "$@"; }
 
 step "1/5  Switching on the APIs (takes a minute or two)"
-gcloud services enable \
-  iam.googleapis.com iamcredentials.googleapis.com sts.googleapis.com cloudresourcemanager.googleapis.com \
-  compute.googleapis.com cloudfunctions.googleapis.com run.googleapis.com cloudbuild.googleapis.com \
-  artifactregistry.googleapis.com cloudscheduler.googleapis.com secretmanager.googleapis.com pubsub.googleapis.com \
-  eventarc.googleapis.com firestore.googleapis.com firebasestorage.googleapis.com storage.googleapis.com \
-  identitytoolkit.googleapis.com firebasehosting.googleapis.com firebaserules.googleapis.com firebase.googleapis.com \
-  cloudbilling.googleapis.com runtimeconfig.googleapis.com logging.googleapis.com \
-  && ok "APIs on" || warn "Some APIs didn't switch on; run the script again in a minute."
+# Google accepts at most 20 APIs per call, so two batches
+if gcloud services enable iam.googleapis.com iamcredentials.googleapis.com sts.googleapis.com cloudresourcemanager.googleapis.com \
+     compute.googleapis.com cloudfunctions.googleapis.com run.googleapis.com cloudbuild.googleapis.com \
+     artifactregistry.googleapis.com cloudscheduler.googleapis.com secretmanager.googleapis.com pubsub.googleapis.com \
+   && gcloud services enable eventarc.googleapis.com firestore.googleapis.com firebasestorage.googleapis.com storage.googleapis.com \
+     identitytoolkit.googleapis.com firebasehosting.googleapis.com firebaserules.googleapis.com firebase.googleapis.com \
+     cloudbilling.googleapis.com runtimeconfig.googleapis.com logging.googleapis.com; then ok "APIs on"
+else warn "Some APIs didn't switch on; run the script again in a minute."; fi
 
 step "2/5  Database, storage and sign-in"
 if gcloud firestore databases describe --database='(default)' >/dev/null 2>&1; then ok "Firestore database exists"
