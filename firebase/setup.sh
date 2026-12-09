@@ -1,16 +1,19 @@
 #!/usr/bin/env bash
-# One-time setup for the Life Manager emergency vault. Run it in Google Cloud Shell, signed in as the project owner:
+# One-time setup for the Life Manager emergency vault. Run it in Google Cloud Shell as the project owner.
+# Download it, read it, then run it (don't pipe it into bash):
 #
-#   bash <(curl -sL https://raw.githubusercontent.com/rathikeshav43-ca/daily-routine/main/firebase/setup.sh)
+#   curl -sL -o setup.sh https://raw.githubusercontent.com/rathikeshav43-ca/daily-routine/<commit>/firebase/setup.sh
+#   less setup.sh          # or: cloudshell edit setup.sh
+#   chmod +x setup.sh && ./setup.sh
 #
-# What it does (safe to run again; each step is skipped if already done):
+# What it does (safe to run again; each step is skipped if already done). It asks for no passwords or keys:
 #   1. switches on the Google APIs the vault uses
 #   2. creates the Firestore database (Mumbai), the Storage bucket and email/password sign-in, if missing
 #   3. creates a deploy account "github-deploy" with only the roles a deploy needs (not Owner)
 #   4. lets GitHub Actions use that account through Workload Identity Federation: short-lived tokens,
 #      only for rathikeshav43-ca/daily-routine on the main branch. No key file is ever created.
-#   5. asks for the Gmail address and App Password (typing is hidden) and stores them in Secret Manager.
-#      They never go to GitHub, the repo, or anyone else.
+#   5. checks that you've put the Gmail address and App Password into Secret Manager yourself (console);
+#      the script never sees them.
 set -uo pipefail
 
 P="life-manager-75ef1"
@@ -29,6 +32,10 @@ TODO=()
 gcloud config set project "$P" >/dev/null 2>&1
 N=$(gcloud projects describe "$P" --format='value(projectNumber)' 2>/dev/null)
 if [ -z "$N" ]; then echo "Can't see project $P. Open Cloud Shell from the console with that project selected."; exit 1; fi
+WHO=$(gcloud config get-value account 2>/dev/null)
+echo "This will set up project $P ($N) as $WHO."
+read -r -p "Continue? [y/N] " go < /dev/tty
+[[ "$go" =~ ^[Yy] ]] || { echo "Stopped. Nothing was changed."; exit 0; }
 TOKEN() { gcloud auth print-access-token; }
 api() { curl -s -H "Authorization: Bearer $(TOKEN)" -H "x-goog-user-project: $P" -H "Content-Type: application/json" "$@"; }
 
@@ -87,24 +94,12 @@ gcloud iam service-accounts add-iam-policy-binding "$SA" --role="roles/iam.workl
   --member="principalSet://iam.googleapis.com/projects/$N/locations/global/workloadIdentityPools/$POOL/attribute.repository/$REPO" -q >/dev/null \
   && ok "Only $REPO (main branch) can deploy, with tokens that expire within the hour"
 
-step "5/5  Gmail for the vault's emails (typing is hidden)"
-put_secret() { # name value
-  if gcloud secrets describe "$1" >/dev/null 2>&1; then printf '%s' "$2" | gcloud secrets versions add "$1" --data-file=- >/dev/null
-  else printf '%s' "$2" | gcloud secrets create "$1" --replication-policy=automatic --data-file=- >/dev/null; fi
-}
-ask=y
-if gcloud secrets describe GMAIL_APP_PASSWORD >/dev/null 2>&1; then
-  read -r -p "  Gmail is already saved. Replace it? [y/N] " ask < /dev/tty; ask=${ask:-n}
-fi
-if [[ "$ask" =~ ^[Yy] ]]; then
-  read -r -p "  Gmail address the vault sends from: " GU < /dev/tty
-  read -r -s -p "  Its 16-letter App Password (hidden): " GP < /dev/tty; echo
-  GP=$(printf '%s' "$GP" | tr -d '[:space:]')
-  if [[ ! "$GU" =~ ^[^@[:space:]]+@[^@[:space:]]+$ ]]; then warn "That email doesn't look right; run the script again."
-  elif [ ${#GP} -ne 16 ]; then warn "An App Password has 16 letters; run the script again."
-  else put_secret GMAIL_USER "$GU" && put_secret GMAIL_APP_PASSWORD "$GP" && ok "Saved in Secret Manager"; fi
-  unset GP
-else ok "Keeping the saved Gmail"; fi
+step "5/5  Gmail for the vault's emails (you add these in the console; this script never sees them)"
+for sec in GMAIL_USER GMAIL_APP_PASSWORD; do
+  # lists versions only; never reads the value
+  if [ -n "$(gcloud secrets versions list "$sec" --filter='state=ENABLED' --limit=1 --format='value(name)' 2>/dev/null)" ]; then ok "$sec is in Secret Manager"
+  else warn "Create secret $sec: console.cloud.google.com/security/secret-manager › Create secret › name $sec"; fi
+done
 
 step "Done"
 if [ ${#TODO[@]} -eq 0 ]; then echo "  Everything is set. Tell Claude it's done."
