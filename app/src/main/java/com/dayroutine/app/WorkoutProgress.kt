@@ -239,7 +239,7 @@ fun WHistory(act: MainActivity, ui: WUi) {
         if (uri == null) return@rememberLauncherForActivityResult
         val text = try { ctx.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } } catch (e: Exception) { null }
         val docs = text?.let { W.parseBackup(it) }
-        if (docs == null) toast(ctx, "That file isn't a Rep Ledger or Daily Routine backup")
+        if (docs == null) toast(ctx, "That file isn't a Rep Ledger or Life Manager backup")
         else {
             val n = (docs.optJSONObject("core")?.optJSONArray("profiles")?.length() ?: 0)
             confirm(ctx, "Replace all workout data on this phone with this backup ($n profile${if (n == 1) "" else "s"})? Your routine and journal aren't touched.", "Restore") {
@@ -250,7 +250,7 @@ fun WHistory(act: MainActivity, ui: WUi) {
     TabScroll {
         CardBox {
             Text("Backup", color = p.tx, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-            Text("Your workout data is also copied to the Daily Routine folder automatically (More › Data folder). Restore also accepts a backup downloaded from Rep Ledger on claude.ai.",
+            Text("Your workout data is also copied to the Life Manager folder automatically (More › Data folder). Restore also accepts a backup downloaded from Rep Ledger on claude.ai.",
                 color = p.mu, fontSize = 12.5.sp, modifier = Modifier.padding(vertical = 6.dp))
             BtnRow {
                 GhostBtn("Download backup") { toast(ctx, saveToDownloads(ctx, "rep-ledger-backup-${LocalDate.now()}.json", W.exportJson(), "application/json")) }

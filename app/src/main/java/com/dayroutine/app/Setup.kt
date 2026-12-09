@@ -115,8 +115,8 @@ fun SetupFlow(onDone: () -> Unit) {
             when (step) {
                 0 -> {
                     Text("👋", fontSize = 46.sp, modifier = Modifier.padding(top = 30.dp))
-                    Text("Welcome to Daily Routine", color = p.tx, fontSize = 28.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
-                    Text("Routine, calendar, workouts and a journal in one app. You'll pick only the parts you want, so it stays simple and fast.",
+                    Text("Welcome to Life Manager", color = p.tx, fontSize = 28.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
+                    Text("Your routine, calendar, workouts, journal and money in one place. You'll pick only the parts you want, so it stays simple and fast.",
                         color = p.mu, fontSize = 15.sp, modifier = Modifier.padding(top = 8.dp))
                     Lab("What should we call you?")
                     OutlinedTextField(value = name, onValueChange = { name = it }, singleLine = true, modifier = Modifier.fillMaxWidth(), placeholder = { Text("Your first name") })

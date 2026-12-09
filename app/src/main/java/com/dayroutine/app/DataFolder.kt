@@ -46,12 +46,16 @@ import java.time.format.DateTimeFormatter
 
 /**
  * Mirrors everything the app knows into a folder you can see on the phone:
- * Documents/Daily Routine/ (or a folder you pick). The live data stays in private
+ * Documents/Life Manager/ (or a folder you pick). The live data stays in private
  * app storage; this folder is a readable, restorable copy that survives uninstalling.
  */
 object Vault {
-    const val FOLDER = "Daily Routine"
-    const val BACKUP = "Daily Routine backup.json"
+    const val FOLDER = "Life Manager"
+    const val BACKUP = "Life Manager backup.json"
+    // names used before the app was renamed: still recognised for restore and for a folder you picked
+    private const val OLD_FOLDER = "Daily Routine"
+    private const val OLD_BACKUP = "Daily Routine backup.json"
+    private fun isRoot(d: DocumentFile) = d.name == FOLDER || d.name == OLD_FOLDER || d.findFile(BACKUP) != null || d.findFile(OLD_BACKUP) != null
     private const val PHOTOS = "Journal media"
     private const val OLD_PHOTOS = "Journal photos"
     private const val SNAPS = "Snapshots"
@@ -81,7 +85,7 @@ object Vault {
     fun snapshot(c: Context): JSONObject {
         val state = try { JSONObject(Store.state(c) ?: "{}") } catch (e: Exception) { JSONObject() }
         val journal = try { Journal.exportJson(c) } catch (e: Exception) { JSONObject() }
-        return JSONObject().put("app", "daily-routine").put("version", 6)
+        return JSONObject().put("app", "life-manager").put("version", 7)
             .put("routine", JSONObject().put("state", state).put("log", Store.log(c)))
             .put("journal", if (includeJournal(c)) journal else JSONObject.NULL)
             .put("workout", W.docs)
@@ -109,7 +113,7 @@ object Vault {
                 sink.write("", BACKUP, "application/json", text.toByteArray())
                 sink.write(SNAPS, "backup-${LocalDate.now()}.json", "application/json", text.toByteArray())
                 if (W.profiles().isNotEmpty()) sink.write("", "Workout (Rep Ledger format).json", "application/json", W.exportJson().toByteArray())
-                if (!prefs(c).getBoolean("readme", false) || force) { sink.write("", "README.txt", "text/plain", README.toByteArray()); prefs(c).edit().putBoolean("readme", true).apply() }
+                if (!prefs(c).getBoolean("readme-lm", false) || force) { sink.write("", "README.txt", "text/plain", README.toByteArray()); prefs(c).edit().putBoolean("readme-lm", true).apply() }
                 sink.prune(SNAPS, KEEP_SNAPS)
                 prefs(c).edit().putString("hash", hash).apply()
                 wrote = true
@@ -157,7 +161,7 @@ object Vault {
 
     /** A folder you picked (works on every Android version and after reinstalling). */
     private class TreeSink(val c: Context, picked: DocumentFile, override val id: String) : Sink {
-        val root: DocumentFile = if (picked.name == FOLDER || picked.findFile(BACKUP) != null) picked
+        val root: DocumentFile = if (isRoot(picked)) picked
             else picked.findFile(FOLDER)?.takeIf { it.isDirectory } ?: picked.createDirectory(FOLDER) ?: throw IllegalStateException("Can't create folder")
         fun dir(sub: String): DocumentFile = if (sub.isEmpty()) root else root.findFile(sub)?.takeIf { it.isDirectory } ?: root.createDirectory(sub)
             ?: throw IllegalStateException("Can't create $sub")
@@ -174,9 +178,9 @@ object Vault {
         }
     }
 
-    /** Android 10+: Documents/Daily Routine via MediaStore, no permission needed. */
+    /** Android 10+: Documents/Life Manager via MediaStore, no permission needed. */
     private class MediaSink(val c: Context) : Sink {
-        override val id = "media"
+        override val id = "media-lm" // new id so every photo/video is copied into the renamed folder once
         val col: Uri = MediaStore.Files.getContentUri("external")
         fun rel(sub: String) = Environment.DIRECTORY_DOCUMENTS + "/" + FOLDER + "/" + (if (sub.isEmpty()) "" else "$sub/")
         fun find(collection: Uri, relPath: String, name: String): Uri? =
@@ -214,9 +218,9 @@ object Vault {
         }
     }
 
-    /** Android 8–9: plain files in Documents/Daily Routine (needs storage permission). */
+    /** Android 8–9: plain files in Documents/Life Manager (needs storage permission). */
     private class LegacySink : Sink {
-        override val id = "legacy"
+        override val id = "legacy-lm"
         @Suppress("DEPRECATION")
         val root = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS), FOLDER)
         fun dir(sub: String) = (if (sub.isEmpty()) root else File(root, sub)).apply { mkdirs() }
@@ -232,10 +236,12 @@ object Vault {
 
     fun readFolder(c: Context, uri: Uri): Found? {
         val picked = DocumentFile.fromTreeUri(c, uri) ?: return null
-        val dir = if (picked.findFile(BACKUP) != null) picked else picked.findFile(FOLDER)?.takeIf { it.findFile(BACKUP) != null } ?: return null
-        val text = c.contentResolver.openInputStream(dir.findFile(BACKUP)!!.uri)?.bufferedReader()?.use { it.readText() } ?: return null
+        fun hasBackup(d: DocumentFile) = d.findFile(BACKUP) != null || d.findFile(OLD_BACKUP) != null
+        val dir = if (hasBackup(picked)) picked else listOf(FOLDER, OLD_FOLDER).firstNotNullOfOrNull { n -> picked.findFile(n)?.takeIf { hasBackup(it) } } ?: return null
+        val file = dir.findFile(BACKUP) ?: dir.findFile(OLD_BACKUP) ?: return null
+        val text = c.contentResolver.openInputStream(file.uri)?.bufferedReader()?.use { it.readText() } ?: return null
         val o = try { JSONObject(text) } catch (e: Exception) { return null }
-        return if (o.str("app") == "daily-routine") Found(o, dir) else null
+        return if (o.str("app") == "life-manager" || o.str("app") == "daily-routine") Found(o, dir) else null
     }
 
     /** Replaces the phone's data with the backup. Returns a summary line. */
@@ -266,30 +272,30 @@ object Vault {
 
     fun useFolder(c: Context, uri: Uri) {
         try { c.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION) } catch (e: Exception) { }
-        prefs(c).edit().putString("tree", uri.toString()).remove("hash").putBoolean("readme", false).apply()
+        prefs(c).edit().putString("tree", uri.toString()).remove("hash").putBoolean("readme-lm", false).apply()
     }
 
     fun useDefault(c: Context) {
         prefs(c).getString("tree", null)?.let { s ->
             try { c.contentResolver.releasePersistableUriPermission(Uri.parse(s), Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION) } catch (e: Exception) { }
         }
-        prefs(c).edit().remove("tree").remove("hash").putBoolean("readme", false).apply()
+        prefs(c).edit().remove("tree").remove("hash").putBoolean("readme-lm", false).apply()
     }
 
     private val README = """
-        Daily Routine — your data folder
+        Life Manager — your data folder
         ================================
 
-        The Daily Routine app copies everything here automatically whenever you leave the app.
+        The Life Manager app copies everything here automatically whenever you leave the app.
 
-        Daily Routine backup.json ........ everything: schedules, alarms, events, birthdays, done-vs-planned log,
+        Life Manager backup.json ......... everything: schedules, alarms, events, birthdays, done-vs-planned log,
                                            journal entries (if enabled) and workouts. This is the file to restore from.
         Workout (Rep Ledger format).json .. your workout data in the format the Rep Ledger web app understands.
         Journal media/ ................... copies of the photos, videos, drawings and voice notes in your journal.
         Snapshots/ ....................... one backup per day for the last 14 days, in case you need to go back.
 
         To restore (new phone or after reinstalling):
-        open the app › More › Data folder › Restore from folder, and pick this "Daily Routine" folder.
+        open the app › More › Data folder › Restore from folder, and pick this "Life Manager" folder.
 
         Privacy: these files are not locked. If your journal is private, either keep this folder off shared
         drives or turn off "Include journal" in More › Data folder.
@@ -335,6 +341,8 @@ fun DataFolderScreen() {
             if (msg.isNotEmpty()) Text(msg, color = p.ac, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
             Text("The app keeps its live data private and copies everything to this folder each time you leave the app, so it survives uninstalling or a new phone. " +
                 "Open it in your Files app: Documents › ${Vault.FOLDER}.", color = p.mu, fontSize = 12.5.sp, modifier = Modifier.padding(top = 8.dp))
+            Text("Upgraded from Daily Routine? Backups now go to Documents › ${Vault.FOLDER}. Once it has your files you can delete the old Daily Routine folder; Restore still reads it.",
+                color = p.mu, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
             if (Vault.legacyNeedsPermission(ctx)) PrimaryBtn("Allow storage access", Modifier.padding(top = 10.dp)) {
                 act?.requestPermissions(arrayOf(Manifest.permission.WRITE_EXTERNAL_STORAGE), 9)
             } else Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -343,7 +351,7 @@ fun DataFolderScreen() {
         }
         SectionLabel("What's in it")
         CardBox {
-            listOf("Daily Routine backup.json" to "Schedules, alarms, events, birthdays, done-vs-planned log, journal and workouts",
+            listOf("Life Manager backup.json" to "Schedules, alarms, events, birthdays, done-vs-planned log, journal and workouts",
                 "Workout (Rep Ledger format).json" to "Opens in the Rep Ledger web app too",
                 "Journal media" to (Vault.photoPlace(ctx).takeIf { it.isNotEmpty() && !it.startsWith("Documents") }?.let { "Saved in $it" } ?: "Copies of your journal photos, videos, drawings and voice notes"),
                 "Snapshots" to "One backup per day for the last 14 days").forEach { (a, b) ->

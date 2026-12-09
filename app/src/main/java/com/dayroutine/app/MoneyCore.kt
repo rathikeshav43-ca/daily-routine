@@ -389,7 +389,7 @@ object Prices {
     private fun get(url: String): String {
         val c = (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = 10000; readTimeout = 10000
-            setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) DailyRoutine/10")
+            setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) LifeManager/11")
         }
         return c.inputStream.bufferedReader().use { it.readText() }
     }

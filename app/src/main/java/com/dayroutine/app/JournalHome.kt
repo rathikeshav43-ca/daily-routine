@@ -576,7 +576,7 @@ private fun JournalSettings(act: MainActivity, current: List<JSONObject>, onClos
                 GhostBtn("This month") { export("month") }; GhostBtn("Last month") { export("last") }
                 GhostBtn("This year") { export("year") }; GhostBtn("Everything") { export("all") }
             }
-            Text("Entries and media stay on this phone and in your Daily Routine data folder.", color = p.mu, fontSize = 12.sp, modifier = Modifier.padding(top = 14.dp))
+            Text("Entries and media stay on this phone and in your Life Manager data folder.", color = p.mu, fontSize = 12.sp, modifier = Modifier.padding(top = 14.dp))
         }
     }
 

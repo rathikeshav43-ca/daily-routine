@@ -93,7 +93,7 @@ class MainActivity : FragmentActivity() {
         }
         setContent { AppRoot(this) }
         Scheduler.reschedule(this)
-        Vault.backupAsync(this) // creates Documents/Daily Routine on first run
+        Vault.backupAsync(this) // creates Documents/Life Manager on first run
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -378,10 +378,10 @@ private fun MoreScreen(act: MainActivity, nav: Nav, dark: Boolean) {
                     MoreRow("🗓️", "Plan", "Weekday & weekend templates, custom schedules") { nav.more = "sched" }
                 }
                 MoreRow("🧩", "Profile & features", "Add or remove Routine, Calendar, Workout, Journal") { nav.more = "profile" }
-                MoreRow("📁", "Data folder", "Automatic backup to Documents/Daily Routine, restore") { nav.more = "data" }
+                MoreRow("📁", "Data folder", "Automatic backup to Documents/Life Manager, restore") { nav.more = "data" }
                 MoreRow("⚙️", "Settings", "Alarm reliability, alerts, theme") { nav.more = "settings" }
             }
-            Text("Daily Routine 11.0", color = p.mu, fontSize = 12.sp, modifier = Modifier.padding(14.dp))
+            Text("Life Manager 11.1", color = p.mu, fontSize = 12.sp, modifier = Modifier.padding(14.dp))
         }
     }
 }

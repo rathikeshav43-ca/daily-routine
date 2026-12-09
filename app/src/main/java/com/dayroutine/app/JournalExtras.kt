@@ -516,7 +516,7 @@ object JournalPdf {
         var page: android.graphics.pdf.PdfDocument.Page? = null
         var y = M
         val foot = TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { textSize = 8f; color = 0xFF8E95A7.toInt() }
-        fun finish() { page?.let { pg -> pg.canvas.drawText("Daily Routine journal · $pageNo", M, H - 24f, foot); doc.finishPage(pg) }; page = null }
+        fun finish() { page?.let { pg -> pg.canvas.drawText("Life Manager journal · $pageNo", M, H - 24f, foot); doc.finishPage(pg) }; page = null }
         fun newPage() { finish(); pageNo++; page = doc.startPage(android.graphics.pdf.PdfDocument.PageInfo.Builder(W, H, pageNo).create()); y = M }
         fun ensure(hh: Float) { if (page == null || y + hh > H - M) newPage() }
         fun text(t: String, size: Float, bold: Boolean = false, color: Int = 0xFF141826.toInt(), indent: Float = 0f, after: Float = 4f) {
