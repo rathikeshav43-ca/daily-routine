@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Emergency vault · Life Manager</title>
+<style>
+  :root { --bg:#f4f5f9; --sf:#fff; --tx:#151826; --mu:#646a80; --ln:#e3e5ee; --ac:#4f6bff; --acT:#e8ecff; --ok:#1d9a5b; --bad:#d6453d; --warn:#c77b12; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0f1117; --sf:#191c25; --tx:#eceef5; --mu:#9aa0b4; --ln:#2a2e3b; --ac:#8a9cff; --acT:#252b48; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--tx); font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  main { max-width:720px; margin:0 auto; padding:28px 18px 60px; }
+  h1 { font-size:26px; margin:0 0 4px; } h2 { font-size:15px; text-transform:uppercase; letter-spacing:.06em; color:var(--mu); margin:30px 0 10px; }
+  .sub { color:var(--mu); margin:0 0 22px; }
+  .card { background:var(--sf); border:1px solid var(--ln); border-radius:18px; padding:20px; margin-bottom:14px; }
+  label { display:block; font-size:13px; font-weight:600; color:var(--mu); margin:14px 0 6px; text-transform:uppercase; letter-spacing:.04em; }
+  input { width:100%; font:inherit; font-size:18px; padding:13px 14px; border:1px solid var(--ln); border-radius:12px; background:var(--bg); color:var(--tx); }
+  input.code { font-family:ui-monospace,Menlo,monospace; letter-spacing:.12em; text-transform:uppercase; }
+  button { font:inherit; font-weight:600; border:0; border-radius:999px; padding:12px 22px; cursor:pointer; background:var(--ac); color:#fff; margin-top:18px; }
+  button.ghost { background:transparent; color:var(--tx); border:1px solid var(--ln); }
+  button[disabled] { opacity:.6; cursor:default; }
+  .err { color:var(--bad); margin-top:12px; } .ok { color:var(--ok); } .warn { color:var(--warn); }
+  .letter { white-space:pre-wrap; font-size:17px; line-height:1.7; }
+  .pre { white-space:pre-wrap; }
+  table { width:100%; border-collapse:collapse; font-size:15px; }
+  td, th { text-align:left; padding:8px 6px; border-bottom:1px solid var(--ln); vertical-align:top; }
+  th { color:var(--mu); font-weight:600; font-size:13px; }
+  td.n { text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .big { font-size:30px; font-weight:800; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; }
+  .tile { background:var(--bg); border-radius:12px; overflow:hidden; font-size:13px; }
+  .tile img, .tile video { width:100%; height:150px; object-fit:cover; display:block; background:var(--ln); }
+  .tile .cap { padding:6px 8px; color:var(--mu); }
+  .tile audio { width:100%; }
+  .muted { color:var(--mu); font-size:14px; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  @media print { button, .noprint { display:none !important; } body { background:#fff; color:#000; } .card { border:0; padding:0; } }
+</style>
+</head>
+<body>
+<main id="app">
+  <h1>Emergency vault</h1>
+  <p class="sub">Loading…</p>
+</main>
+<noscript><main><p>This page needs JavaScript to decrypt the vault in your browser.</p></main></noscript>
+<script src="/crypto.js"></script>
+<script>
+"use strict";
+const C = window.VaultCrypto;
+const vid = (location.pathname.match(/^\/v\/([A-Za-z0-9]{10,64})/) || [])[1] || null;
+const app = document.getElementById("app");
+let session = null; // { email, keys }
+
+// ---------------------------------------------------------------- tiny DOM helpers (text only: nothing from the vault is treated as HTML)
+function h(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (k === "on") for (const [ev, fn] of Object.entries(v)) e.addEventListener(ev, fn);
+    else if (k === "class") e.className = v; else if (v !== null && v !== undefined && v !== false) e.setAttribute(k, v);
+  }
+  for (const k of kids.flat()) if (k !== null && k !== undefined && k !== false) e.append(k instanceof Node ? k : String(k));
+  return e;
+}
+function show(...nodes) { app.replaceChildren(...nodes); window.scrollTo(0, 0); }
+const inr = (n) => (typeof n === "number" ? n : 0).toLocaleString("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
+const date = (ms) => new Date(ms).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "long", year: "numeric" });
+const size = (b) => b > 1048576 ? (b / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(b / 1024)) + " KB";
+
+async function api(path, body) {
+  const r = await fetch("/api/" + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (path === "media") { if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "Couldn't load the file."); return new Uint8Array(await r.arrayBuffer()); }
+  const j = await r.json().catch(() => ({ error: "The server didn't answer properly. Try again." }));
+  if (!r.ok) throw new Error(j.error || "Something went wrong.");
+  return j;
+}
+
+// ---------------------------------------------------------------- screens
+function start(msg) {
+  if (!vid) {
+    return show(h("h1", {}, "Emergency vault"),
+      h("p", { class: "sub" }, "Open the link from your email or from the access card you were given. It ends with /v/ and a long code."));
+  }
+  const email = h("input", { type: "email", autocomplete: "email", placeholder: "you@example.com", required: true });
+  const code = h("input", { class: "code", autocomplete: "off", autocapitalize: "characters", spellcheck: "false", placeholder: "ABCD-EFGH-JKLM", maxlength: 14 });
+  code.addEventListener("input", () => { const p = C.prettyCode(code.value).slice(0, 14); if (p !== code.value) code.value = p; });
+  const err = h("div", { class: "err", role: "alert" }, msg || "");
+  const go = h("button", { type: "submit" }, "Continue");
+  const form = h("form", { class: "card", on: { submit: async (e) => {
+    e.preventDefault(); err.textContent = "";
+    if (C.normCode(code.value).length !== 12) { err.textContent = "The access code has 12 letters and numbers."; return; }
+    go.disabled = true; go.textContent = "Checking…";
+    try { await check(email.value.trim(), code.value); }
+    catch (x) { err.textContent = x.message; go.disabled = false; go.textContent = "Continue"; }
+  } } },
+    h("label", {}, "Your email"), email,
+    h("label", {}, "Access code"), code,
+    h("p", { class: "muted" }, "Use the email address the vault's messages come to, and the code from the card you were given. Everything is decrypted here in your browser."),
+    go, err);
+  show(h("h1", {}, "Emergency vault"), h("p", { class: "sub" }, "Someone chose you as an emergency contact in their Life Manager app."), form);
+  email.focus();
+}
+
+/** The server never sees the code: we send only a key derived from it. The salt is fixed per vault and contact
+    (first 16 bytes of SHA-256("lm-vault:" + vault + ":" + email)), so the browser can derive without asking first.
+    A salt only has to be unique, not secret; the app uses the same rule. */
+async function saltFor(email) {
+  const d = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("lm-vault:" + vid + ":" + email.trim().toLowerCase())));
+  return C.b64(d.subarray(0, 16));
+}
+
+async function check(email, code) {
+  const keys = await C.derive(code, await saltFor(email), 200000);
+  session = { email, keys };
+  return refresh();
+}
+
+async function refresh() {
+  const r = await api("open", { v: vid, email: session.email, auth: session.keys.authB64 });
+  return r.status === "released" ? opened(r) : locked(r);
+}
+
+function locked(r) {
+  const who = r.owner.name;
+  const nodes = [h("h1", {}, `${who}'s vault is locked`), h("p", { class: "sub" }, `Hello ${r.contact.name || ""}. Your code is correct.`)];
+  if (r.pending) {
+    nodes.push(h("div", { class: "card" },
+      h("p", {}, "You asked to open it early. ", h("b", {}, `It opens on ${date(r.pending.until)}`), ` unless ${who} declines. You'll get an email either way.`)));
+  } else {
+    const err = h("div", { class: "err", role: "alert" });
+    const ask = h("button", { on: { click: async () => {
+      if (!confirm(`Only ask if something has happened to ${who}. They'll be told straight away and have 7 days to decline. Continue?`)) return;
+      ask.disabled = true; err.textContent = "";
+      try {
+        const x = await api("request", { v: vid, email: session.email, auth: session.keys.authB64 });
+        if (x.status === "released") return refresh(); // it opened meanwhile
+        locked({ ...r, pending: { until: x.until } });
+      } catch (e) { err.textContent = e.message; ask.disabled = false; }
+    } } }, "Request access now");
+    nodes.push(h("div", { class: "card" },
+      h("p", {}, `It opens by itself if ${who} stops using the app for a long time, and you'll get an email when it does.`),
+      h("p", {}, `If something has happened to ${who} and you need it sooner, you can request access. ${who} will be told and has `, h("b", {}, "7 days"), " to decline; if they don't, it opens."),
+      ask, err));
+  }
+  show(...nodes);
+}
+
+async function opened(r) {
+  const vaultKey = await C.unwrap(session.keys.wrap, r.contact.wrapped).catch(() => null);
+  if (!vaultKey) return start("Your code is right, but the vault couldn't be decrypted. The owner may have changed your code.");
+  if (!r.blob) return show(h("h1", {}, `${r.owner.name}'s vault`), h("p", { class: "sub" }, "The vault is open but nothing was uploaded to it."));
+  const v = await C.openVault(vaultKey, r.blob);
+  render(v, r, vaultKey);
+}
+
+// ---------------------------------------------------------------- the opened vault
+function render(v, r, vaultKey) {
+  const who = (v.owner && v.owner.name) || r.owner.name;
+  const nodes = [
+    h("h1", {}, `${who}'s emergency vault`),
+    h("p", { class: "sub" }, `Opened for ${r.contact.name || session.email}` + (v.made ? ` · last updated ${date(v.made)}` : "")),
+    h("div", { class: "row noprint" }, h("button", { class: "ghost", on: { click: () => print() } }, "Print or save as PDF")),
+  ];
+  if (v.message) nodes.push(h("h2", {}, `A message from ${who}`), h("div", { class: "card letter" }, v.message));
+  if (v.info) nodes.push(h("h2", {}, "Important information"), h("div", { class: "card pre" }, v.info));
+  if (v.money) nodes.push(...money(v.money));
+  if (v.memories && v.memories.length) nodes.push(...memories(v.memories, r.media || [], vaultKey));
+  if (v.contacts && v.contacts.length) {
+    nodes.push(h("h2", {}, "Emergency contacts"), h("div", { class: "card" }, table(["Name", "Email", "Phone"], v.contacts.map((c) => [c.name, c.email, c.phone || ""]))));
+  }
+  if (v.backup) {
+    nodes.push(h("h2", {}, "The app's data"), h("div", { class: "card" },
+      h("p", {}, `Everything ${who} kept in Life Manager (${v.backupNote || "routine, workouts, money and more"}). To view it in the app: install Life Manager, open More › Data folder › Restore and pick this file.`),
+      h("button", { class: "noprint", on: { click: () => download("Life Manager backup.json", new Blob([JSON.stringify(v.backup)], { type: "application/json" })) } }, "Download backup file")));
+  }
+  nodes.push(h("p", { class: "muted" }, "Nothing here is stored by this page. Close the tab when you're done."));
+  show(...nodes);
+}
+
+function table(head, rows, numCols = []) {
+  return h("table", {}, h("thead", {}, h("tr", {}, head.map((x, i) => h("th", { class: numCols.includes(i) ? "n" : null }, x)))),
+    h("tbody", {}, rows.map((r) => h("tr", {}, r.map((x, i) => h("td", { class: numCols.includes(i) ? "n" : null }, x))))));
+}
+
+function money(m) {
+  const out = [h("h2", {}, "Money" + (m.asOf ? ` · as of ${date(m.asOf)}` : ""))];
+  out.push(h("div", { class: "card" },
+    h("div", { class: "muted" }, "Net worth"), h("div", { class: "big" }, inr(m.netWorth)),
+    h("div", { class: "muted" }, `Assets ${inr(m.assets)} · Owed ${inr(m.liabilities)}`)));
+  const sec = (title, head, rows, num) => rows && rows.length && out.push(h("div", { class: "card" }, h("b", {}, title), table(head, rows, num)));
+  sec("Bank, cash and cards", ["Account", "Type", "No. ending", "Balance", "Nominee"],
+    (m.accounts || []).map((a) => [a.name, a.type, a.last4 ? "••" + a.last4 : "", inr(a.balance), a.nominee || ""]), [3]);
+  sec("Investments", ["Holding", "Kind", "Units", "Value"],
+    (m.holdings || []).map((x) => [x.name, x.cls || "", x.units ? String(+x.units.toFixed(3)) : "", inr(x.value)]), [2, 3]);
+  sec("Property, gold, deposits, insurance", ["Asset", "Kind", "Value", "Details"],
+    (m.assets || []).map((x) => [x.name, x.kind || "", inr(x.value), [x.details, x.nominee ? "Nominee: " + x.nominee : ""].filter(Boolean).join(" · ")]), [2]);
+  sec("Loans and dues", ["Loan", "Lender", "Outstanding", "EMI"],
+    (m.loans || []).map((x) => [x.name, x.lender || "", inr(x.outstanding), x.emi ? inr(x.emi) : ""]), [2, 3]);
+  sec("Money with friends & family", ["Person", "Status", "Amount"],
+    (m.people || []).map((x) => [x.name, x.balance > 0 ? "owes " + (m.ownerShort || "them") : "is owed", inr(Math.abs(x.balance))]), [2]);
+  return out;
+}
+
+function memories(list, stored, vaultKey) {
+  const have = new Set(stored.map((x) => x.id));
+  const grid = h("div", { class: "grid" });
+  const items = list.filter((m) => have.has(m.id));
+  const queue = [];
+  for (const m of items) {
+    const box = h("div", { class: "tile" }, h("div", { class: "cap" }, "Loading…"));
+    grid.append(box);
+    queue.push(async () => {
+      try {
+        const bytes = await C.open(vaultKey, await api("media", { v: vid, email: session.email, auth: session.keys.authB64, id: m.id }));
+        const url = URL.createObjectURL(new Blob([bytes], { type: m.type || "application/octet-stream" }));
+        const kind = (m.type || "").split("/")[0];
+        const view = kind === "image" ? h("img", { src: url, alt: m.caption || m.name || "" })
+          : kind === "video" ? h("video", { src: url, controls: true, preload: "metadata" })
+          : kind === "audio" ? h("audio", { src: url, controls: true }) : null;
+        box.replaceChildren(...[view, h("div", { class: "cap" }, m.caption || m.name || "", " ",
+          h("a", { href: url, download: m.name || "memory" }, "Save"))].filter(Boolean));
+      } catch (e) { box.replaceChildren(h("div", { class: "cap err" }, (m.name || "File") + ": " + e.message)); }
+    });
+  }
+  (async () => { for (const job of queue) await job(); })(); // one at a time: kind to slow phones
+  const total = items.reduce((s, m) => s + (m.size || 0), 0);
+  return [h("h2", {}, `Photos & memories · ${items.length}` + (total ? ` · ${size(total)}` : "")), h("div", { class: "card" }, grid)];
+}
+
+function download(name, blob) {
+  const a = h("a", { href: URL.createObjectURL(blob), download: name }); document.body.append(a); a.click(); a.remove();
+}
+
+start();
+</script>
+</body>
+</html>

@@ -1,0 +1,36 @@
+rules_version = '2';
+// Emergency vault. Only the owner (signed in) touches their own vault; the server (Admin SDK) bypasses
+// these rules for warnings, early requests and release. Everything sensitive is encrypted on the phone.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function me(uid) { return request.auth != null && request.auth.uid == uid; }
+
+    match /vaults/{uid} {
+      // fields the owner may write; the server's own fields (warned, releasedAt, releasedBy, fails) are off limits
+      function ownerFields() { return ['owner', 'lastSeen', 'days', 'state', 'blob', 'app', 'created']; }
+      function seenOk() { return !('lastSeen' in request.resource.data) || request.resource.data.lastSeen == request.time
+                                  || (resource != null && request.resource.data.lastSeen == resource.data.lastSeen); }
+      function stateOk() { return !('state' in request.resource.data) || request.resource.data.state == 'active'
+                                  || (resource != null && request.resource.data.state == resource.data.state); }
+      function daysOk() { return !('days' in request.resource.data) || (request.resource.data.days is int
+                                  && request.resource.data.days >= 30 && request.resource.data.days <= 365); }
+
+      allow read: if me(uid);
+      allow create: if me(uid) && request.resource.data.keys().hasOnly(ownerFields()) && seenOk() && stateOk() && daysOk();
+      allow update: if me(uid) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(ownerFields())
+                    && seenOk() && stateOk() && daysOk();
+      allow delete: if me(uid);
+
+      match /contacts/{cid} {
+        allow read, write: if me(uid);
+      }
+      // created by the server when someone asks early; the owner can only read them and deny a pending one
+      match /requests/{rid} {
+        allow read: if me(uid);
+        allow update: if me(uid) && resource.data.status == 'pending' && request.resource.data.status == 'denied'
+                      && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'deniedAt']);
+      }
+    }
+    match /{document=**} { allow read, write: if false; }
+  }
+}

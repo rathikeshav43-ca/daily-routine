@@ -279,7 +279,7 @@ object Lock {
     private val AUTH = BiometricManager.Authenticators.BIOMETRIC_WEAK or BiometricManager.Authenticators.DEVICE_CREDENTIAL
     fun available(c: Context) = BiometricManager.from(c).canAuthenticate(AUTH) == BiometricManager.BIOMETRIC_SUCCESS
 
-    fun prompt(act: FragmentActivity, onOk: () -> Unit = {}) {
+    fun prompt(act: FragmentActivity, title: String = "Unlock your journal", onOk: () -> Unit = {}) {
         if (!available(act)) { toast(act, "Set a screen lock (PIN, pattern or fingerprint) on your phone first."); return }
         val bp = BiometricPrompt(act, ContextCompat.getMainExecutor(act), object : BiometricPrompt.AuthenticationCallback() {
             override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
@@ -287,7 +287,7 @@ object Lock {
                 onOk()
             }
         })
-        bp.authenticate(BiometricPrompt.PromptInfo.Builder().setTitle("Unlock your journal")
+        bp.authenticate(BiometricPrompt.PromptInfo.Builder().setTitle(title)
             .setSubtitle("Fingerprint, face or screen lock").setAllowedAuthenticators(AUTH).build())
     }
 }

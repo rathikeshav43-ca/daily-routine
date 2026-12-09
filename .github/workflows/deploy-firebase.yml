@@ -1,0 +1,44 @@
+name: Deploy vault server
+on:
+  workflow_dispatch:   # run by hand (or by Claude) once firebase/setup.sh has been run in Cloud Shell
+permissions:
+  contents: read
+  id-token: write   # Workload Identity Federation: no stored keys
+concurrency:
+  group: firebase-deploy
+  cancel-in-progress: false
+env:
+  PROJECT: life-manager-75ef1
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install and test the server code
+        working-directory: firebase/functions
+        run: npm install --no-audit --no-fund && npm test
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/850009729069/locations/global/workloadIdentityPools/github/providers/daily-routine
+          service_account: github-deploy@life-manager-75ef1.iam.gserviceaccount.com
+      - name: Deploy functions, rules and the contacts' page
+        working-directory: firebase
+        run: |
+          npm install -g firebase-tools@latest --no-audit --no-fund >/dev/null
+          firebase --version
+          firebase hosting:sites:get "$PROJECT" --project "$PROJECT" >/dev/null 2>&1 \
+            || firebase hosting:sites:create "$PROJECT" --project "$PROJECT" --non-interactive || true
+          deploy() { firebase deploy --project "$PROJECT" --only functions,firestore,storage,hosting --force --non-interactive; }
+          # first deploys sometimes race Google's permission set-up; one patient retry
+          deploy || { echo "Retrying in 90 s…"; sleep 90; deploy; }
+      - name: Check it answers
+        run: |
+          sleep 10
+          curl -sf "https://$PROJECT.web.app/api/ping" && echo
+          curl -sf -o /dev/null -w "page: %{http_code}\n" "https://$PROJECT.web.app/v/TestVault0123456789"
+          code=$(curl -s -o /dev/null -w "%{http_code}" -X POST -H "Content-Type: application/json" \
+            -d '{"v":"TestVault0123456789","email":"nobody@example.com","auth":"AAAA"}' "https://$PROJECT.web.app/api/open")
+          echo "wrong credentials → $code"; test "$code" = "403"

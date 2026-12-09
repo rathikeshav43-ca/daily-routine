@@ -2,6 +2,13 @@ name: Build APK
 on:
   push:
   workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write   # short-lived Google token (Workload Identity Federation), main branch only
+env:
+  WIF_PROVIDER: projects/850009729069/locations/global/workloadIdentityPools/github/providers/daily-routine
+  WIF_ACCOUNT: github-deploy@life-manager-75ef1.iam.gserviceaccount.com
+  FB_ANDROID_APP: 1:850009729069:android:a7e9561e61517f7bc5f0a4
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -14,6 +21,26 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      # The emergency vault needs the Firebase app settings. They're fetched at build time instead of being
+      # committed; other branches (and runs before Google is set up) simply build with the vault switched off.
+      - id: gcp
+        if: github.ref == 'refs/heads/main'
+        continue-on-error: true
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: ${{ env.WIF_ACCOUNT }}
+          token_format: access_token
+          create_credentials_file: false
+      - name: Firebase app settings
+        if: steps.gcp.outcome == 'success'
+        env:
+          TOKEN: ${{ steps.gcp.outputs.access_token }}
+        run: |
+          curl -sf -H "Authorization: Bearer $TOKEN" \
+            "https://firebase.googleapis.com/v1beta1/projects/-/androidApps/$FB_ANDROID_APP/config" \
+            | python3 -c 'import sys,json,base64; sys.stdout.buffer.write(base64.b64decode(json.load(sys.stdin)["configFileContents"]))' \
+            > app/google-services.json && echo "vault: on" || { rm -f app/google-services.json; echo "vault: off (couldn't fetch settings)"; }
       - name: Build debug APK
         run: gradle assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4

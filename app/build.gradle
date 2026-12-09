@@ -11,9 +11,20 @@ android {
         applicationId 'com.dayroutine.app'
         minSdk 26
         targetSdk 34
-        versionCode 13
-        versionName '11.2'
+        versionCode 14
+        versionName '12.0'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+
+        // Emergency-vault server settings. CI writes app/google-services.json (fetched with a short-lived
+        // Workload Identity token); it is never committed. Without it the app builds with the vault switched off.
+        def fb = null
+        def fbFile = file('google-services.json')
+        if (fbFile.exists()) { try { fb = new groovy.json.JsonSlurper().parseText(fbFile.text) } catch (ignored) { } }
+        def fbClient = fb?.client?.find { it?.client_info?.android_client_info?.package_name == 'com.dayroutine.app' }
+        buildConfigField 'String', 'FB_PROJECT', "\"${fb?.project_info?.project_id ?: ''}\""
+        buildConfigField 'String', 'FB_BUCKET', "\"${fb?.project_info?.storage_bucket ?: ''}\""
+        buildConfigField 'String', 'FB_APP_ID', "\"${fbClient?.client_info?.mobilesdk_app_id ?: ''}\""
+        buildConfigField 'String', 'FB_API_KEY', "\"${fbClient?.api_key?.getAt(0)?.current_key ?: ''}\""
     }
     signingConfigs {
         debug {
@@ -32,7 +43,7 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = '17' }
-    buildFeatures { compose true }
+    buildFeatures { compose true; buildConfig true }
     composeOptions { kotlinCompilerExtensionVersion '1.5.14' }
     packaging { resources { excludes += '/META-INF/{AL2.0,LGPL2.1}' } }
     testOptions {
@@ -54,6 +65,11 @@ dependencies {
     implementation 'io.coil-kt:coil-compose:2.6.0'
     implementation 'io.coil-kt:coil-video:2.6.0'
     implementation 'androidx.documentfile:documentfile:1.0.1'
+    // emergency vault (sign-in, check-ins, sealed files); set up in code, no google-services plugin
+    implementation platform('com.google.firebase:firebase-bom:33.7.0')
+    implementation 'com.google.firebase:firebase-auth'
+    implementation 'com.google.firebase:firebase-firestore'
+    implementation 'com.google.firebase:firebase-storage'
 
     // logic tests on the computer (real org.json instead of Android's stub)
     testImplementation 'junit:junit:4.13.2'

@@ -9,6 +9,8 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Assert.assertNotEquals
 import org.junit.Before
 import org.junit.Test
 import java.time.LocalDate
@@ -341,5 +343,55 @@ class LogicTest {
         assertEquals("- milk\n- ", after.text)
         val ended = autoList(after, TextFieldValue("- milk\n- \n", TextRange(10)))
         assertEquals("- milk\n", ended.text)                                 // Enter on an empty bullet ends the list
+    }
+
+    // ---------------------------------------------------------------- emergency vault
+    /** Same inputs and expected bytes as firebase/functions/test/crypto.test.js (Node's WebCrypto = the contacts' page). */
+    @Test fun vaultCryptoMatchesTheWebPage() {
+        val salt = VCrypto.salt("TestVault0123456789", "Asha@Example.com ")
+        assertEquals("qtIGpZ9pkbKWMeUqpiaO4w==", VCrypto.b64(salt))
+        val k = VCrypto.derive("abcd-efgh-jklm", salt)
+        assertEquals("3f47827d92dadd5391c733eaaaf9552095942a23409067e6f102aa018d528f73", VCrypto.hex(k.wrap))
+        assertEquals("6a4871d3fe5ce83b4d3755d5f70107b454fb91fb4ad3e36529e2e3930096fc30", VCrypto.hex(k.auth))
+        assertEquals("953bab64f5cdb898f3d3d17cf60ae061038942ecb884fd6432e47d79c432c0fe", k.verifier)
+        val vaultKey = ByteArray(32) { it.toByte() }
+        val iv = ByteArray(12) { 7 }
+        assertEquals("BwcHBwcHBwcHBwcHENw2bM9ufVit0WJT+5iNuo1VjbogZzGbauE30313RkDxzbMeSOcNSVQOzis/zYA6", VCrypto.b64(VCrypto.seal(k.wrap, vaultKey, iv)))
+        assertEquals("BwcHBwcHBwcHBwcHZw/KMADChmNBd3kjPtvtflwkKTq/", VCrypto.b64(VCrypto.seal(vaultKey, "hello".toByteArray(), iv)))
+        // a vault file gzipped and sealed by the page opens here, Indian scripts included
+        val blob = VCrypto.unb64("BwcHBwcHBwcHBwcHEOGuXG8P1/TGnhKwgJ4L4IMqr0m526N0m8gtm2O7ECEFDJQS7S/UcIBHgR1mvzmCFagX8TUEjOs5TAFH6pr+S6utwwKJyCox93OzttKDo+oAuxTcdygB")
+        assertEquals("Hello ₹ नमस्ते", JSONObject(String(VCrypto.gunzip(VCrypto.open(vaultKey, blob)))).getString("message"))
+        // and the reverse trip with a random IV
+        val sealed = VCrypto.seal(vaultKey, VCrypto.gzip("{\"a\":1}".toByteArray()))
+        assertEquals(1, JSONObject(String(VCrypto.gunzip(VCrypto.open(vaultKey, sealed)))).getInt("a"))
+        try { VCrypto.open(ByteArray(32), sealed); fail("a wrong key must not open the vault") } catch (e: Exception) { }
+    }
+
+    @Test fun accessCodesAreReadable() {
+        repeat(50) {
+            val c = VCrypto.newCode()
+            assertEquals(12, c.length)
+            assertTrue(c.all { it in VCrypto.ALPHABET })
+        }
+        assertEquals("ABCD-EFGH-JKLM", VCrypto.pretty("abcd efgh-jklm"))
+        assertNotEquals(VCrypto.newCode(), VCrypto.newCode())
+    }
+
+    @Test fun vaultMoneySummary() {
+        val today = LocalDate.now()
+        M.arr("accounts").put(JSONObject().put("id", "a1").put("name", "HDFC Savings").put("type", "bank").put("last4", "4417")
+            .put("nominee", "Asha").put("opening", 50000.0).put("openingDate", today.minusDays(5).k()))
+        M.arr("assets").put(JSONObject().put("id", "s1").put("name", "Flat").put("kind", "property").put("value", 4_000_000.0).put("notes", "Papers in the blue file"))
+        M.arr("people").put(JSONObject().put("id", "p1").put("name", "Ravi"))
+        M.arr("txns").put(JSONObject().put("id", "t1").put("type", "lent").put("amount", 2000.0).put("account", "a1").put("person", "p1").put("date", today.k()))
+        val m = Emergency.moneySummary("Keshav", today)
+        val acc = m.getJSONArray("accounts").getJSONObject(0)
+        assertEquals("Bank", acc.getString("type"))
+        assertEquals("4417", acc.getString("last4"))
+        assertEquals(48000.0, acc.getDouble("balance"), 0.5)
+        assertEquals("Property", m.getJSONArray("assets").getJSONObject(0).getString("kind"))
+        assertEquals(2000.0, m.getJSONArray("people").getJSONObject(0).getDouble("balance"), 0.5)
+        assertEquals(4_050_000.0, m.getDouble("netWorth"), 1.0)
+        assertFalse("no full account numbers anywhere", m.getJSONArray("accounts").toString().contains(Regex("\\d{9,}")))
     }
 }

@@ -11,7 +11,13 @@ public class AlertReceiver extends BroadcastReceiver {
         if (a == null) return;
         if (a.equals(ReviewReminder.ACT)) { ReviewReminder.fire(c); return; }
         if (a.startsWith(JournalReminders.ACT)) { JournalReminders.fire(c, in); return; }
-        if (a.equals(Scheduler.ACT_REFRESH)) { CalSync.syncBackground(c); Scheduler.reschedule(c); return; }
+        if (a.equals(Scheduler.ACT_REFRESH)) {
+            CalSync.syncBackground(c); Scheduler.reschedule(c);
+            // emergency vault: tell the owner about an early request even if they don't open the app
+            final PendingResult pr = goAsync(); final Context app = c.getApplicationContext();
+            new Thread(() -> { try { EmergencyCloud.backgroundCheck(app); } finally { pr.finish(); } }).start();
+            return;
+        }
         if (a.startsWith(Scheduler.ACT_CHECK)) { Notifier.check(c, in); return; }
         if (a.equals(Scheduler.ACT_REVIEW)) { Notifier.review(c); Scheduler.reschedule(c); return; }
         if (a.startsWith(Scheduler.ACT_WISH)) { Wishes.handle(c, in); Scheduler.reschedule(c); return; }

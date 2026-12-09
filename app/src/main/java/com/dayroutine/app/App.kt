@@ -137,6 +137,7 @@ class MainActivity : FragmentActivity() {
         super.onResume()
         Repo.refresh()
         CalSync.syncAsync(this) // copies new/changed phone-calendar events (at most every 15 min)
+        EmergencyCloud.onAppOpen(this) // emergency vault: "I'm alive" check-in, keep its file current, look for requests
         activeWeb?.evaluateJavascript("window.onNativeResume&&onNativeResume()", null)
     }
 
@@ -349,8 +350,9 @@ private fun MoreScreen(act: MainActivity, nav: Nav, dark: Boolean) {
     val sub = nav.more
     if (sub != null) {
         Column(Modifier.fillMaxSize()) {
-            TopBar(when (sub) { "rep" -> "Insights"; "sched" -> "Plan"; "data" -> "Data folder"; "profile" -> "Profile & features"; "review" -> "Review"; "habits" -> "Habits"; else -> "Settings" }, onBack = { nav.more = null })
+            TopBar(when (sub) { "rep" -> "Insights"; "sched" -> "Plan"; "data" -> "Data folder"; "profile" -> "Profile & features"; "review" -> "Review"; "habits" -> "Habits"; "vault" -> "Emergency vault"; else -> "Settings" }, onBack = { nav.more = null })
             if (sub == "data") { BackHandler { nav.more = null }; DataFolderScreen() }
+            else if (sub == "vault") { BackHandler { nav.more = null }; EmergencyScreen(act) }
             else if (sub == "profile") { BackHandler { nav.more = null }; ProfileFeatures { nav.more = null } }
             else if (sub == "review") { BackHandler { nav.more = null }; ReviewScreen(nav) }
             else if (sub == "habits") { BackHandler { nav.more = null }; HabitsScreen() }
@@ -382,9 +384,10 @@ private fun MoreScreen(act: MainActivity, nav: Nav, dark: Boolean) {
                 }
                 MoreRow("🧩", "Profile & features", "Add or remove Routine, Calendar, Workout, Journal") { nav.more = "profile" }
                 MoreRow("📁", "Data folder", "Automatic backup to Documents/Life Manager, restore") { nav.more = "data" }
+                MoreRow("🛟", "Emergency vault", "Trusted contacts, a just-in-case message and memories if something happens to you") { nav.more = "vault" }
                 MoreRow("⚙️", "Settings", "Alarm reliability, alerts, theme") { nav.more = "settings" }
             }
-            Text("Life Manager 11.2", color = p.mu, fontSize = 12.sp, modifier = Modifier.padding(14.dp))
+            Text("Life Manager 12.0", color = p.mu, fontSize = 12.sp, modifier = Modifier.padding(14.dp))
         }
     }
 }
