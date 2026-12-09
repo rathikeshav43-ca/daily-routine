@@ -119,7 +119,7 @@ fun WorkoutScreen(act: MainActivity, nav: Nav) {
             TabRow(selectedTabIndex = ui.tab, containerColor = p.bg, contentColor = p.ac, divider = {}) {
                 tabs.forEachIndexed { i, t ->
                     Tab(selected = ui.tab == i, onClick = { ui.tab = i },
-                        text = { Text(t, fontWeight = FontWeight.SemiBold, fontSize = capSp(13f), maxLines = 1, softWrap = false, color = if (ui.tab == i) p.ac else p.mu) })
+                        text = { Text(t, fontWeight = FontWeight.SemiBold, fontSize = capSp(13f, 1.0f), maxLines = 1, softWrap = false, color = if (ui.tab == i) p.ac else p.mu) })
                 }
             }
             Box(Modifier.weight(1f)) {
