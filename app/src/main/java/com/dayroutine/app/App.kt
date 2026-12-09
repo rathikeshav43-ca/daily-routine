@@ -1,7 +1,6 @@
 package com.dayroutine.app
 
 import android.Manifest
-import androidx.compose.ui.platform.LocalDensity
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -257,9 +256,7 @@ fun AppRoot(act: MainActivity) {
 @Composable
 private fun BottomBar(nav: Nav, tabs: List<Tab>, cur: Tab) {
     val p = LocalPal.current
-    // big system fonts: let tab names grow a little, not so much they clip ("Workou")
-    val fsc = LocalDensity.current.fontScale
-    val navLabel = (11f * minOf(fsc, 1.1f) / fsc).sp
+    val navLabel = capSp(11f) // big system fonts: tab names grow a little, not so much they clip ("Workou")
     NavigationBar(containerColor = p.sf, tonalElevation = 0.dp) {
         tabs.forEach { t ->
             val icon: ImageVector = when (t) {

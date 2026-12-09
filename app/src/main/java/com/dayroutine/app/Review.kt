@@ -84,7 +84,7 @@ object Review {
             val lines = mutableListOf<String>()
             if (st.planned > 0) {
                 lines += "${st.pct}% of planned time done (${hm(st.credit)} of ${hm(st.planned)})" + arrow(st.pct.toDouble(), prev.pct.toDouble(), " pts")
-                lines += "${st.done} blocks done, ${st.partial} partly, ${st.skipped} skipped, ${st.none} not logged"
+                lines += "${st.done} block${if (st.done == 1) "" else "s"} done, ${st.partial} partly, ${st.skipped} skipped, ${st.none} not logged"
                 byCat.entries.filter { it.value.second > 0 }.sortedByDescending { it.value.first.toDouble() / it.value.second }.let { l ->
                     l.firstOrNull()?.let { (k, v) -> lines += "Best: ${cat(k).emoji} ${cat(k).name} ${pct(v.first.toDouble(), v.second.toDouble())}%" }
                     if (l.size > 1) l.last().let { (k, v) -> lines += "Needs work: ${cat(k).emoji} ${cat(k).name} ${pct(v.first.toDouble(), v.second.toDouble())}%" }

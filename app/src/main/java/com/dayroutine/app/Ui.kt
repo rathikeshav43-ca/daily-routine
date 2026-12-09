@@ -206,3 +206,11 @@ fun pickDate(ctx: android.content.Context, d: LocalDate, onPick: (LocalDate) -> 
 fun Dot(c: Color, size: Int = 8) {
     Box(Modifier.size(size.dp).clip(RoundedCornerShape(50)).background(c))
 }
+
+
+/** Text that follows the system font size but stops growing at [max]× — for tab bars and labels that must fit one line. */
+@Composable
+fun capSp(base: Float, max: Float = 1.1f): androidx.compose.ui.unit.TextUnit {
+    val fs = androidx.compose.ui.platform.LocalDensity.current.fontScale
+    return (base * minOf(fs, max) / fs).sp
+}

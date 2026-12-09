@@ -119,7 +119,7 @@ class TourTest {
         step("journal: write") {
             click("New journal entry"); settle(); shot("journal_templates"); if (exists("Blank page")) click("Blank page"); waitFor("What happened?")
             shot("journal_editor"); type("What happened?", "Tested the whole app today. #testing"); type("Title (optional)", "Test day")
-            scrollDown(); shot("journal_editor_scrolled"); back(); shot("journal_home_with_entry")
+            scrollDown(); shot("journal_editor_scrolled"); Espresso.closeSoftKeyboard(); settle(); back(); shot("journal_home_with_entry")
         }
         step("journal: tabs") { click("Photos"); shot("journal_photos"); click("Tags"); shot("journal_tags"); click("Entries") }
 

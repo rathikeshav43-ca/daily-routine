@@ -431,8 +431,9 @@ function rowsFor(days){
   return out;
 }
 function stats(rows){
-  const r={planned:0,actual:0,credit:0,done:0,partial:0,skipped:0,none:0,n:rows.length};
-  for(const x of rows){r.planned+=x.planned;r.actual+=x.actual;r.credit+=Math.min(x.actual,x.planned);r[x.status]++}
+  const r={planned:0,actual:0,credit:0,done:0,partial:0,skipped:0,none:0,extra:0,n:rows.length};
+  /* unplanned activities add time (shown as "extra") but aren't planned blocks, so they don't count as "done" */
+  for(const x of rows){r.planned+=x.planned;r.actual+=x.actual;r.credit+=Math.min(x.actual,x.planned);if(x.planned>0)r[x.status]++;else r.extra++}
   r.pct=r.planned?Math.round(r.credit/r.planned*100):0;return r;
 }
 const pctCol=p=>p>=80?'var(--ok)':p>=50?'var(--warn)':'var(--bad)';
@@ -683,7 +684,7 @@ function repHTML(){
   <div class="pnav"><button class="back" onclick="repAnchor=shiftAnchor(repKind,repAnchor,-1);render()">‹</button><b>${P.label}${P.sub&&P.label==='This week'?`<small style="display:block;color:var(--mu);font-weight:500;font-size:12px">${P.sub}</small>`:''}</b>
     <button class="back" ${canNext?'':'disabled style="opacity:.3"'} onclick="repAnchor=shiftAnchor(repKind,repAnchor,1);render()">›</button></div>`;
   if(!rows.length)return h+`<div class="card"><div class="empty" style="padding:24px 6px">📊 Nothing tracked in this period yet.<br><br><small>Tap “Log it” on blocks in the Today tab, or answer the check-in notification at the end of each tracked block.</small></div></div>`;
-  h+=`<div class="card"><div class="kpi"><b style="color:${pctCol(st.pct)}">${st.pct}%</b><span>of planned time done<br><b style="font-size:14px;letter-spacing:0;color:var(--tx)">${hm(st.actual)}</b> of ${hm(st.planned)}${st.actual>st.credit?` <span style="color:var(--ok)">(+${hm(st.actual-st.credit)} extra)</span>`:''}</span></div>
+  h+=`<div class="card"><div class="kpi"><b style="color:${pctCol(st.pct)}">${st.pct}%</b><span>of planned time done<br><b style="font-size:14px;letter-spacing:0;color:var(--tx)">${hm(st.credit)}</b> of ${hm(st.planned)}${st.actual>st.credit?` <span style="color:var(--ok)">(+${hm(st.actual-st.credit)} extra)</span>`:''}</span></div>
     <div class="counts"><span style="color:var(--ok)">✓ ${st.done} done</span><span style="color:var(--warn)">½ ${st.partial} partly</span><span style="color:var(--bad)">✗ ${st.skipped} skipped</span>${st.none?`<span>? ${st.none} not logged</span>`:''}</div>
     ${st.none?`<div class="hint" style="margin:10px 0 0">Unlogged blocks count as 0. ${repKind==='day'?'Log them below':'Open those days in Today and tap “Log it”'} for accurate numbers.</div>`:''}</div>`;
   // by category
