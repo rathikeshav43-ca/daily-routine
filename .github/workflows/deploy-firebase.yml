@@ -42,3 +42,8 @@ jobs:
           code=$(curl -s -o /dev/null -w "%{http_code}" -X POST -H "Content-Type: application/json" \
             -d '{"v":"TestVault0123456789","email":"nobody@example.com","auth":"AAAA"}' "https://$PROJECT.web.app/api/open")
           echo "wrong credentials → $code"; test "$code" = "403"
+      - name: End-to-end check with a throwaway vault
+        working-directory: firebase/functions
+        env:
+          PROJECT: ${{ env.PROJECT }}
+        run: node e2e/e2e.js
