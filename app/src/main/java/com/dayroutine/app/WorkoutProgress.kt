@@ -252,7 +252,7 @@ fun WHistory(act: MainActivity, ui: WUi) {
             Text("Backup", color = p.tx, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             Text("Your workout data is also copied to the Daily Routine folder automatically (More › Data folder). Restore also accepts a backup downloaded from Rep Ledger on claude.ai.",
                 color = p.mu, fontSize = 12.5.sp, modifier = Modifier.padding(vertical = 6.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            BtnRow {
                 GhostBtn("Download backup") { toast(ctx, saveToDownloads(ctx, "rep-ledger-backup-${LocalDate.now()}.json", W.exportJson(), "application/json")) }
                 GhostBtn("Restore from file") { restore.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }
             }

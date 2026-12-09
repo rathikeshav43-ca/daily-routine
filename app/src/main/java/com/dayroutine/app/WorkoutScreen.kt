@@ -260,7 +260,7 @@ fun GhostBtn(t: String, modifier: Modifier = Modifier, color: Color = LocalPal.c
 fun Stat(v: String, l: String, modifier: Modifier = Modifier, color: Color = LocalPal.current.tx) {
     val p = LocalPal.current
     Column(modifier.clip(RoundedCornerShape(14.dp)).background(p.sf2).padding(12.dp)) {
-        Text(v, color = color, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(v, color = color, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(l, color = p.mu, fontSize = 11.5.sp)
     }
 }
@@ -497,7 +497,7 @@ fun ExerciseSheet(name: String, ui: WUi, onClose: () -> Unit) {
                 Text("Your last log (${shortDate(last.str("date"))}): " + WL.sets(last).joinToString(", ") { "${it.first}×${num(it.second)} kg" },
                     color = p.mu, fontSize = 13.sp, modifier = Modifier.padding(top = 12.dp))
             }
-            Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            BtnRow(Modifier.padding(top = 16.dp)) {
                 GhostBtn("Watch form demos ↗") {
                     try { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/results?search_query=" + Uri.encode(e.name + " exercise proper form")))) } catch (x: Exception) { }
                 }

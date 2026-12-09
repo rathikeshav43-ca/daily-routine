@@ -52,6 +52,7 @@ val FEATURES = listOf(
     Feature("calendar", "🎂", "Calendar & wishes", "Your phone calendar, birthdays, anniversaries and automatic SMS/WhatsApp wishes", Color(0xFFEC4899)),
     Feature("workout", "💪", "Workout & diet", "Training plan, exercise guide with muscle maps, meal plan, food diary and progress", Color(0xFF22C55E)),
     Feature("journal", "📔", "Journal", "Entries with photos, voice, drawings, mood, tags, On This Day and reminders", Color(0xFFF59E0B)),
+    Feature("finance", "💰", "Money", "Income & expenses (cash and bank), budgets, loans, assets, investments, money lent to friends & family", Color(0xFF16A34A)),
 )
 
 /** Which parts of the app are switched on, and the user's profile. Stored with the routine data so it's backed up. */
@@ -144,6 +145,7 @@ fun SetupFlow(onDone: () -> Unit) {
                             "routine" -> " · starts with weekday & weekend templates you can edit in Plan"
                             "workout" -> " · asks your body stats the first time you open it"
                             "journal" -> if (picked["routine"] != true) " · reminds you to write at 9:30 PM (change it in ⚙️)" else " · nudged by the 10:30 PM daily review"
+                            "finance" -> " · add your accounts, then log spending or import a bank statement"
                             else -> " · birthdays arrive with wishes off until you pick a contact"
                         }, color = p.tx, fontSize = 14.sp, modifier = Modifier.padding(vertical = 5.dp))
                     }

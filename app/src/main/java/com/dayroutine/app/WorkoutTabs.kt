@@ -205,7 +205,7 @@ private fun TrainPlan(ui: WUi) {
             plan.optJSONObject("aiTrain")?.str("notes")?.takeIf { it.isNotEmpty() && ai }?.let {
                 Text(it, color = p.tx, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp).clip(RoundedCornerShape(10.dp)).background(Color(0x223B82F6)).padding(10.dp))
             }
-            Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            BtnRow(Modifier.padding(top = 12.dp)) {
                 if (ai) GhostBtn("Back to generated plan") { plan.remove("aiTrain"); W.savePlan(plan) }
                 else GhostBtn("Different exercise picks") {
                     plan.put("trainSeed", plan.optInt("trainSeed", 0) + 1).put("trainSwaps", JSONObject()); W.savePlan(plan)
@@ -413,7 +413,7 @@ private fun MealPlan(ui: WUi) {
             Text("${Math.round(tot.kcal)} kcal (${if (dk >= 0) "+" else ""}$dk) · Protein ${Math.round(tot.p)} g (${if (dpp >= 0) "+" else ""}$dpp) · Carbs ${Math.round(tot.c)} g · Fat ${Math.round(tot.f)} g",
                 color = if (Math.abs(dk) <= t.kcal * 0.06 && dpp >= -10) p.ok else p.warn, fontSize = 13.sp)
         }
-        Row(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        BtnRow(Modifier.padding(vertical = 8.dp)) {
             GhostBtn("New meal ideas for the week") {
                 plan.put("seed", plan.optInt("seed", 1) + 1).put("swaps", JSONObject()); W.savePlan(plan); toast(ctx, "New meal ideas for the week")
             }

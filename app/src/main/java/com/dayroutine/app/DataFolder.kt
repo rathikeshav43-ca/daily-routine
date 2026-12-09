@@ -61,6 +61,8 @@ object Vault {
 
     private fun prefs(c: Context) = c.getSharedPreferences("vault", Context.MODE_PRIVATE)
     fun includeJournal(c: Context) = prefs(c).getBoolean("journal", true)
+    fun includeMoney(c: Context) = prefs(c).getBoolean("money", true)
+    fun setIncludeMoney(c: Context, on: Boolean) { prefs(c).edit().putBoolean("money", on).remove("hash").apply(); backupAsync(c) }
     fun setIncludeJournal(c: Context, on: Boolean) { prefs(c).edit().putBoolean("journal", on).remove("hash").apply(); backupAsync(c) }
     fun tree(c: Context): Uri? = prefs(c).getString("tree", null)?.let { Uri.parse(it) }?.takeIf { u ->
         c.contentResolver.persistedUriPermissions.any { it.uri == u && it.isWritePermission }
@@ -83,6 +85,7 @@ object Vault {
             .put("routine", JSONObject().put("state", state).put("log", Store.log(c)))
             .put("journal", if (includeJournal(c)) journal else JSONObject.NULL)
             .put("workout", W.docs)
+            .put("money", if (includeMoney(c)) M.d else JSONObject.NULL)
     }
 
     private fun sha(s: String) = MessageDigest.getInstance("SHA-1").digest(s.toByteArray()).joinToString("") { "%02x".format(it) }
@@ -251,6 +254,7 @@ object Vault {
             }
         }
         b.optJSONObject("workout")?.takeIf { it.optJSONObject("core") != null }?.let { W.replaceAll(it); W.migrated = true }
+        b.optJSONObject("money")?.takeIf { it.has("accounts") }?.let { M.replaceAll(it) }
         prefs(c).edit().remove("hash").apply()
         Repo.load(c)
         Scheduler.reschedule(c)
@@ -351,11 +355,15 @@ fun DataFolderScreen() {
             SwitchRow("Include journal", "Journal text and photos are copied too. Files in this folder aren't protected by the journal lock.", journal) {
                 journal = it; Vault.setIncludeJournal(ctx, it)
             }
+            var money by remember(t) { mutableStateOf(Vault.includeMoney(ctx)) }
+            SwitchRow("Include money", "Accounts (last 4 digits only), transactions, loans, assets and investments. Readable by anyone who opens this folder.", money) {
+                money = it; Vault.setIncludeMoney(ctx, it)
+            }
         }
         SectionLabel("Restore or move")
         CardBox {
             Text("New phone or reinstalled the app? Restore from your folder, then the app keeps saving into it.", color = p.mu, fontSize = 12.5.sp)
-            Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            BtnRow(Modifier.padding(top = 10.dp)) {
                 GhostBtn("Restore from folder…") { restorePick.launch(null) }
                 GhostBtn("Choose location…") { choose.launch(null) }
             }

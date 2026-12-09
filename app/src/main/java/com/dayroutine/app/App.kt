@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -81,6 +82,7 @@ class MainActivity : FragmentActivity() {
         Notifier.channels(this)
         Repo.load(this)
         W.load(this)
+        M.load(this)
         Mods.migrate(this)
         handleIntent(intent)
         if (Mods.setupDone() && Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
@@ -166,7 +168,7 @@ class MainActivity : FragmentActivity() {
 data class Share(val text: String, val uris: List<Uri>)
 
 // ---------------------------------------------------------------- navigation state
-enum class Tab(val label: String) { TODAY("Today"), WORKOUT("Workout"), JOURNAL("Journal"), CALENDAR("Calendar"), MORE("More") }
+enum class Tab(val label: String) { TODAY("Today"), WORKOUT("Workout"), JOURNAL("Journal"), CALENDAR("Calendar"), MONEY("Money"), MORE("More") }
 
 class Nav {
     var tab by mutableStateOf(Tab.TODAY)
@@ -182,7 +184,7 @@ class Nav {
 /** A tab is shown only if its feature is switched on. */
 fun tabOn(t: Tab) = when (t) {
     Tab.TODAY -> Mods.on("routine"); Tab.WORKOUT -> Mods.on("workout"); Tab.JOURNAL -> Mods.on("journal")
-    Tab.CALENDAR -> Mods.on("calendar"); Tab.MORE -> true
+    Tab.CALENDAR -> Mods.on("calendar"); Tab.MONEY -> Mods.on("finance"); Tab.MORE -> true
 }
 
 private fun handleLaunch(s: String, nav: Nav) {
@@ -233,15 +235,17 @@ fun AppRoot(act: MainActivity) {
         val p = LocalPal.current
         if (!Mods.setupDone()) { SetupFlow { nav.tab = Tab.values().first { tabOn(it) }; nav.more = null }; return@AppTheme }
         Scaffold(containerColor = p.bg, bottomBar = { BottomBar(nav, tabs, cur) }) { pad ->
-            Box(Modifier.padding(pad).fillMaxSize().background(p.bg)) {
+            // content is capped at a comfortable reading width on tablets and foldables
+            Box(Modifier.padding(pad).fillMaxSize().background(p.bg), contentAlignment = Alignment.TopCenter) { Box(Modifier.widthIn(max = 720.dp).fillMaxSize()) {
                 when (cur) {
                     Tab.TODAY -> TodayScreen(act, nav)
                     Tab.WORKOUT -> WorkoutScreen(act, nav)
                     Tab.JOURNAL -> JournalScreen(act, nav)
                     Tab.CALENDAR -> CalendarScreen(act, nav)
+                    Tab.MONEY -> MoneyScreen(act, nav)
                     Tab.MORE -> MoreScreen(act, nav, dark)
                 }
-            }
+            } }
         }
     }
 }
@@ -253,7 +257,7 @@ private fun BottomBar(nav: Nav, tabs: List<Tab>, cur: Tab) {
         tabs.forEach { t ->
             val icon: ImageVector = when (t) {
                 Tab.TODAY -> Ico.today; Tab.WORKOUT -> Ico.workout; Tab.JOURNAL -> Ico.journal
-                Tab.CALENDAR -> Ico.calendar; Tab.MORE -> Ico.more
+                Tab.CALENDAR -> Ico.calendar; Tab.MONEY -> Ico.money; Tab.MORE -> Ico.more
             }
             NavigationBarItem(
                 selected = cur == t,
@@ -263,7 +267,8 @@ private fun BottomBar(nav: Nav, tabs: List<Tab>, cur: Tab) {
                     nav.tab = t
                 },
                 icon = { Icon(icon, contentDescription = t.label) },
-                label = { Text(t.label, fontSize = 11.sp, fontWeight = FontWeight.SemiBold) },
+                label = { Text(t.label, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1) },
+                alwaysShowLabel = tabs.size <= 5, // six tabs: only the selected one shows its name, so nothing gets squashed
                 colors = NavigationBarItemDefaults.colors(selectedIconColor = p.ac, selectedTextColor = p.ac, indicatorColor = p.acT,
                     unselectedIconColor = p.mu, unselectedTextColor = p.mu),
             )
@@ -370,7 +375,7 @@ private fun MoreScreen(act: MainActivity, nav: Nav, dark: Boolean) {
                 MoreRow("📁", "Data folder", "Automatic backup to Documents/Daily Routine, restore") { nav.more = "data" }
                 MoreRow("⚙️", "Settings", "Alarm reliability, alerts, theme") { nav.more = "settings" }
             }
-            Text("Daily Routine 9.0", color = p.mu, fontSize = 12.sp, modifier = Modifier.padding(14.dp))
+            Text("Daily Routine 10.0", color = p.mu, fontSize = 12.sp, modifier = Modifier.padding(14.dp))
         }
     }
 }

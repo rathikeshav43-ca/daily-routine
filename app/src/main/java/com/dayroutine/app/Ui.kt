@@ -90,6 +90,7 @@ object Ico {
     val journal = ico("journal", "M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4z", "M9 9h6", "M9 13h4")
     val insights = ico("insights", "M3 3v18h18", "M7 16v-3", "M12 16V8", "M17 16v-6")
     val calendar = ico("calendar", "M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z", "M4 10h16", "M8 2v4", "M16 2v4", "M8 14h.01", "M12 14h.01", "M16 14h.01")
+    val money = ico("money", "M3 7a2 2 0 0 1 2-2h12v4", "M3 7v10a2 2 0 0 0 2 2h14V9H5a2 2 0 0 1-2-2z", "M16 14h.01")
     val more = ico("more", "M5 12h.01", "M12 12h.01", "M19 12h.01", w = 3.2f)
     val back = ico("back", "M15 18l-6-6 6-6")
     val chev = ico("chev", "M9 18l6-6-6-6")
@@ -132,8 +133,8 @@ fun Seg(options: List<Pair<String, String>>, value: String, onPick: (String) -> 
             val on = k == value
             Box(Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(if (on) p.sf else Color.Transparent)
                 .clickable { onPick(k) }.padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
-                Text(label, color = if (on) p.tx else p.mu, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                    maxLines = 1, textAlign = TextAlign.Center)
+                Text(label, color = if (on) p.tx else p.mu, fontSize = if (options.size >= 4) 12.sp else 13.sp, fontWeight = FontWeight.SemiBold,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 4.dp))
             }
         }
     }
@@ -141,8 +142,18 @@ fun Seg(options: List<Pair<String, String>>, value: String, onPick: (String) -> 
 
 @Composable
 fun Lab(t: String) {
+    if (t.isEmpty()) return
+    // one line only, so fields placed side by side stay aligned
     Text(t.uppercase(), color = LocalPal.current.mu, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp,
-        modifier = Modifier.padding(top = 16.dp, bottom = 7.dp))
+        maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 16.dp, bottom = 7.dp))
+}
+
+/** A group of buttons that wraps onto a second line instead of running off the screen. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+fun BtnRow(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    androidx.compose.foundation.layout.FlowRow(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)) { content() }
 }
 
 @Composable

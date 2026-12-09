@@ -257,7 +257,7 @@ fun CalendarScreen(act: MainActivity, nav: Nav) {
                 if (syncOn && perm) {
                     Text("Last synced ${agoText(CalSync.lastAt(ctx))} · ${CalSync.lastCount(ctx)} events" + if (msg.isNotEmpty()) "\n$msg" else "",
                         color = p.mu, fontSize = 12.5.sp)
-                    Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    BtnRow(Modifier.padding(top = 8.dp)) {
                         GhostBtn("Sync now") { msg = "Syncing…"; CalSync.syncAsync(ctx, true) { msg = it } }
                         GhostBtn(if (showCals) "Hide calendars" else "Choose calendars") { showCals = !showCals }
                     }
