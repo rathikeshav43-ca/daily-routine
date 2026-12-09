@@ -1,0 +1,23 @@
+name: Google Cloud diagnostics
+on: workflow_dispatch
+permissions:
+  contents: read
+  id-token: write
+env:
+  PROJECT: life-manager-75ef1
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/850009729069/locations/global/workloadIdentityPools/github/providers/daily-routine
+          service_account: github-deploy@life-manager-75ef1.iam.gserviceaccount.com
+      - name: Scheduler
+        run: |
+          set -x
+          gcloud services list --enabled --project "$PROJECT" --filter="name:cloudscheduler OR name:appengine" --format="value(name)" || true
+          gcloud scheduler locations list --project "$PROJECT" --format="value(locationId)" 2>&1 | tr '\n' ' ' | head -c 600; echo
+          for loc in asia-south1 us-central1; do gcloud scheduler jobs list --location=$loc --project "$PROJECT" 2>&1 | tail -2; done
+          gcloud app describe --project "$PROJECT" --format="value(locationId)" 2>&1 | tail -1
+          gcloud scheduler jobs list --location=asia-south1 --project "$PROJECT" --verbosity=debug 2>&1 | grep -iE "uri:|status|x-goog-user-project|quota|reason|PERMISSION" | head -12
