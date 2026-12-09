@@ -24,6 +24,12 @@ jobs:
         with:
           workload_identity_provider: projects/850009729069/locations/global/workloadIdentityPools/github/providers/daily-routine
           service_account: github-deploy@life-manager-75ef1.iam.gserviceaccount.com
+      - name: What the deploy account can do (diagnostics)
+        continue-on-error: true
+        run: |
+          gcloud projects get-iam-policy "$PROJECT" --flatten=bindings[].members \
+            --filter="bindings.members:github-deploy@" --format="value(bindings.role)" | sort || true
+          echo "--- scheduler jobs:"; gcloud scheduler jobs list --location=asia-south1 --project "$PROJECT" 2>&1 | tail -5
       - name: Deploy functions, rules and the contacts' page
         working-directory: firebase
         run: |
