@@ -29,8 +29,11 @@ const vaultLink = (vid) => `https://${projectId()}.web.app/v/${vid}`;
 
 // ------------------------------------------------------------------ email
 let transport = null;
-async function send(to, m) {
+// The deploy's self-test uses vault ids starting "E2eQuiet" so it can check everything except email without spamming you.
+const quiet = (vid) => typeof vid === "string" && vid.startsWith("E2eQuiet");
+async function send(to, m, vid) {
   if (!to) return false;
+  if (quiet(vid)) return true;
   try {
     if (!transport) {
       transport = nodemailer.createTransport({
@@ -59,9 +62,9 @@ async function release(ref, d, by, now) {
   const cs = await ref.collection("contacts").get();
   for (const c of cs.docs) {
     const x = c.data();
-    await send(x.email, L.releaseMail(ownerName(d), x.name, vaultLink(ref.id), reason));
+    await send(x.email, L.releaseMail(ownerName(d), x.name, vaultLink(ref.id), reason), ref.id);
   }
-  await send(await ownerEmail(ref.id, d), L.releasedOwnerMail(d.owner && d.owner.name, reason));
+  await send(await ownerEmail(ref.id, d), L.releasedOwnerMail(d.owner && d.owner.name, reason), ref.id);
   logger.info("vault released", { vault: ref.id, by, contacts: cs.size });
 }
 
@@ -77,14 +80,14 @@ async function oneVault(doc, now) {
       await r.ref.update({ status: "released", releasedAt: ts(now) });
       if (d.state !== "released") { await release(ref, d, "request:" + x.cid, now); d.state = "released"; }
     } else if (x.status === "denied" && !x.told) {
-      await send(x.email, L.deniedMail(ownerName(d), x.name));
+      await send(x.email, L.deniedMail(ownerName(d), x.name), ref.id);
       await r.ref.update({ told: true });
     }
   }
   const p = L.plan(d, now);
   if (p.action === "release") await release(ref, d, "inactivity", now);
   else if (p.action === "warn") {
-    await send(await ownerEmail(ref.id, d), L.warnMail(d.owner && d.owner.name, p.left, p.level));
+    await send(await ownerEmail(ref.id, d), L.warnMail(d.owner && d.owner.name, p.left, p.level), ref.id);
     await ref.update({ warned: p.level });
   } else if (p.action === "reset") await ref.update({ warned: 0 });
 }
@@ -98,6 +101,24 @@ exports.daily = onSchedule(
       try { await oneVault(doc, now); } catch (e) { logger.error("vault check failed", { vault: doc.id, err: e.message }); }
     }
   });
+
+/** Belt and braces: whenever a contact visits, apply the same rules the daily job would, so a vault that should be
+    open is open even if the daily job ever failed to run. Returns the vault data as it stands afterwards. */
+async function settle(ref, d, now) {
+  if (d.state === "released") return d;
+  const rq = await ref.collection("requests").where("status", "==", "pending").get();
+  const due = rq.docs.find((r) => r.data().until && r.data().until.toMillis() <= now);
+  if (due) {
+    await due.ref.update({ status: "released", releasedAt: ts(now) });
+    await release(ref, d, "request:" + due.data().cid, now);
+    return { ...d, state: "released", releasedAt: ts(now) };
+  }
+  if (L.plan(d, now).action === "release") {
+    await release(ref, d, "inactivity", now);
+    return { ...d, state: "released", releasedAt: ts(now) };
+  }
+  return d;
+}
 
 // ------------------------------------------------------------------ API (through Hosting at /api/*)
 class Http extends Error { constructor(code, msg) { super(msg); this.code = code; } }
@@ -129,7 +150,8 @@ async function owner(req) {
 }
 
 async function routeOpen(b, now) {
-  const { ref, d, c, cid } = await contact(b, now);
+  const { ref, d: d0, c, cid } = await contact(b, now);
+  const d = await settle(ref, d0, now);
   const base = { owner: { name: ownerName(d) }, contact: { name: c.name } };
   if (d.state !== "released") {
     const p = await ref.collection("requests").where("cid", "==", cid).where("status", "==", "pending").limit(1).get();
@@ -147,7 +169,8 @@ async function routeOpen(b, now) {
 }
 
 async function routeRequest(b, now) {
-  const { ref, d, c, cid } = await contact(b, now);
+  const { ref, d: d0, c, cid } = await contact(b, now);
+  const d = await settle(ref, d0, now);
   if (d.state === "released") return { status: "released" };
   const mine = await ref.collection("requests").where("cid", "==", cid).get();
   const pending = mine.docs.find((r) => r.data().status === "pending");
@@ -156,8 +179,8 @@ async function routeRequest(b, now) {
   if (recent) throw new Http(429, `A request was made in the last ${L.REQUEST_GAP_DAYS} days. Please wait before asking again.`);
   const until = now + L.DENY_DAYS * L.DAY;
   await ref.collection("requests").add({ cid, name: c.name || "", email: c.email, at: ts(now), until: ts(until), status: "pending" });
-  await send(await ownerEmail(ref.id, d), L.requestOwnerMail(d.owner && d.owner.name, c.name || c.email, until));
-  await send(c.email, L.requestContactMail(ownerName(d), c.name, until));
+  await send(await ownerEmail(ref.id, d), L.requestOwnerMail(d.owner && d.owner.name, c.name || c.email, until), ref.id);
+  await send(c.email, L.requestContactMail(ownerName(d), c.name, until), ref.id);
   logger.info("early request", { vault: ref.id, cid });
   return { status: "pending", until };
 }

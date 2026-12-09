@@ -1,7 +1,8 @@
 // End-to-end check of the live vault, run by the deploy workflow right after a deploy.
 // Builds a throwaway vault exactly as the phone would (same crypto as the contacts' page), then drives the
 // public API the way a contact's browser does: wrong code, open, memories, locked state, early request.
-// The early request sends two real emails to the vault's own Gmail ("Vault self-test …"), proving mail works.
+// Quiet by default (vault id "E2eQuiet…": the server skips email). With E2E_EMAIL=1 the early request sends two real
+// emails to the vault's own Gmail ("Vault self-test …"), proving mail works.
 // Everything it creates is deleted at the end, pass or fail.
 "use strict";
 const nodeCrypto = require("node:crypto");
@@ -11,7 +12,7 @@ const C = require("../../web/crypto.js");
 
 const P = process.env.PROJECT;
 const SITE = `https://${P}.web.app`;
-const VID = "E2eSelfTest" + Date.now();
+const VID = (process.env.E2E_EMAIL === "1" ? "E2eSelfTest" : "E2eQuiet") + Date.now();
 admin.initializeApp({ projectId: P, storageBucket: `${P}.firebasestorage.app` });
 const db = admin.firestore();
 const bucket = admin.storage().bucket();
@@ -75,6 +76,20 @@ async function post(path, body) {
     check("asking twice doesn't start a second window", r.body.status === "pending" && r.body.until === until);
     const rq = await ref.collection("requests").get();
     check("the owner can see the request", rq.size === 1 && rq.docs[0].data().status === "pending");
+
+    // if the 7 days pass and nobody denied it, a contact's next visit opens it even without the daily job
+    await rq.docs[0].ref.update({ until: admin.firestore.Timestamp.fromMillis(Date.now() - 1000) });
+    r = await post("open", { v: VID, email, auth: keys.authB64 });
+    check("an undenied request opens the vault on the next visit", r.body.status === "released" && !!r.body.blob, r.body.status);
+    check("…and is marked released", (await rq.docs[0].ref.get()).data().status === "released");
+
+    // 90+ days without opening the app: same
+    await ref.update({ state: "active", lastSeen: admin.firestore.Timestamp.fromMillis(Date.now() - 91 * 86400000) });
+    r = await post("open", { v: VID, email, auth: keys.authB64 });
+    check("91 days without the app opens the vault on the next visit", r.body.status === "released", r.body.status);
+    await ref.update({ state: "active", lastSeen: admin.firestore.Timestamp.now() });
+    r = await post("open", { v: VID, email, auth: keys.authB64 });
+    check("re-locked with a fresh check-in stays locked", r.body.status === "locked", r.body.status);
   } catch (e) {
     check("no unexpected error", false, e.stack || e.message);
   } finally {

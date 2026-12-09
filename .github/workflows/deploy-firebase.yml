@@ -1,6 +1,11 @@
 name: Deploy vault server
 on:
   workflow_dispatch:   # run by hand (or by Claude) once firebase/setup.sh has been run in Cloud Shell
+    inputs:
+      email_test:
+        description: "Also send two real test emails to the vault's Gmail"
+        type: boolean
+        default: false
 permissions:
   contents: read
   id-token: write   # Workload Identity Federation: no stored keys
@@ -37,9 +42,16 @@ jobs:
           firebase --version
           firebase hosting:sites:get "$PROJECT" --project "$PROJECT" >/dev/null 2>&1 \
             || firebase hosting:sites:create "$PROJECT" --project "$PROJECT" --non-interactive || true
-          deploy() { firebase deploy --project "$PROJECT" --only functions,firestore,storage,hosting --force --non-interactive; }
+          deploy() { firebase deploy --project "$PROJECT" --only functions:api,firestore,storage,hosting --force --non-interactive; }
           # first deploys sometimes race Google's permission set-up; one patient retry
           deploy || { echo "Retrying in 90 s…"; sleep 90; deploy; }
+      - name: Deploy the daily job (warnings and releases)
+        id: daily
+        continue-on-error: true
+        working-directory: firebase
+        env:
+          FUNCTIONS_DEPLOY_UNCHANGED: "true"   # recreate its Cloud Scheduler job even if the code didn't change
+        run: firebase deploy --project "$PROJECT" --only functions:daily --force --non-interactive
       - name: Check it answers
         run: |
           sleep 10
@@ -52,4 +64,5 @@ jobs:
         working-directory: firebase/functions
         env:
           PROJECT: ${{ env.PROJECT }}
+          E2E_EMAIL: ${{ inputs.email_test && '1' || '0' }}
         run: node e2e/e2e.js
