@@ -156,8 +156,9 @@ object MCalc {
         }
     }
     fun balance(acc: JSONObject, upTo: LocalDate = LocalDate.now()): Double {
-        val id = acc.str("id"); val ds = upTo.k()
-        return acc.optDouble("opening", 0.0) + M.txns().filter { it.str("date") <= ds }.sumOf { effect(it, id) }
+        val id = acc.str("id"); val ds = upTo.k(); val from = acc.str("openingDate")
+        // the opening balance is the balance at the start of its date; only entries from that day on move it
+        return acc.optDouble("opening", 0.0) + M.txns().filter { it.str("date") <= ds && it.str("date") >= from }.sumOf { effect(it, id) }
     }
 
     data class Month(val income: Double, val expense: Double, val byCat: Map<String, Double>, val byGroup: Map<String, Double>, val incomeByCat: Map<String, Double>) {

@@ -1090,9 +1090,9 @@ private fun AccountSheet(key: String, onClose: () -> Unit) {
                     modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)) }
                 NumField(if (type == "card") "Amount due ₹" else "Balance ₹", opening, Modifier.weight(1f)) { opening = it }
             }
-            Lab("Balance as on")
+            Lab("Balance at the start of")
             GhostBtn(openDate.nice() + " " + openDate.year) { pickDate(ctx, openDate) { openDate = it } }
-            Text("Transactions after this date move the balance. To import older statements, set this to just before the first imported day.", color = p.mu, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+            Text("Entries from this day on move the balance. Importing an older statement? Set this to the statement's first day and enter its opening balance.", color = p.mu, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
             if (type == "bank") { Lab("Nominee"); OutlinedTextField(value = nominee, onValueChange = { nominee = it }, singleLine = true, modifier = Modifier.fillMaxWidth()) }
             Text("Only the last 4 digits are stored, never full account or card numbers.", color = p.mu, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
             Row(Modifier.fillMaxWidth().padding(top = 18.dp), verticalAlignment = Alignment.CenterVertically) {
